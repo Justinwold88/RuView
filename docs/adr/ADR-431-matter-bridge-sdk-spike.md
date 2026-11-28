@@ -1,6 +1,6 @@
 # ADR-431: Matter bridge: try rs-matter in a presence-only spike before choosing the SDK (refines ADR-115 §3.11.3)
 
-- **Status**: proposed (fork; needs the maintainer's decision). Spike in progress: the bridge builds and starts; no controller has paired with it yet (see [Spike log](#spike-log)).
+- **Status**: proposed (fork; needs the maintainer's decision). Spike in progress: the fork owner's Echo Show paired with the bridge and held a subscription for 7.5 hours; the routine half of criterion 2, and criteria 1 and 3, are still open (see [Spike log](#spike-log)).
 - **Date**: 2026-11-27
 - **Deciders**: RuView maintainers; fork owner
 - **Tags**: matter, smart-home, alexa, bridge
@@ -131,7 +131,7 @@ This replaces the tree drawn in `src/matter/bridge.rs` for the spike: that tree 
 - an update has no presence;
 - no update arrived for 10 s.
 
-**Flags.** `--matter`, `--matter-setup-file`, `--matter-reset`, `--matter-vendor-id` and `--matter-product-id` now reach the binary. A new `--matter-test-toggle-secs N` flips occupancy every N seconds and ignores sensing. It's a SYNTHETIC source for running the pass criteria before any sensing hardware exists: the simulated source's room stays occupied, so it can't trigger a routine. Before this, they existed only on the library's unused `cli::Args`, and the binary rejected `--matter`. Any vendor/product ID other than the bundled test attestation's `0xFFF1`/`0x8001` is refused at start, because it would fail device attestation.
+**Flags.** `--matter`, `--matter-setup-file`, `--matter-reset`, `--matter-vendor-id` and `--matter-product-id` now reach the binary. Before this, they existed only on the library's unused `cli::Args`, and the binary rejected `--matter`. A new `--matter-test-toggle-secs N` flips occupancy every N seconds and ignores sensing. It's a SYNTHETIC source for running the pass criteria before any sensing hardware exists: the simulated source's room stays occupied, so it can't trigger a routine. Any vendor/product ID other than the bundled test attestation's `0xFFF1`/`0x8001` is refused at start, because it would fail device attestation.
 
 **Checked so far** (no controller involved):
 - Unit tests, which run in the new CI job:
@@ -147,6 +147,30 @@ This replaces the tree drawn in `src/matter/bridge.rs` for the spike: that tree 
 - `cargo audit` reports no new advisories or warnings from the 83 crates the optional dependency adds to `Cargo.lock`.
   - Their licenses are permissive (Apache-2.0, MIT, BSD-3-Clause or ISC, alone or as a choice).
   - The exceptions are three MPL-2.0 build-time crates of rs-matter's code generator. The lock already had MPL-2.0 crates.
+
+### 2026-11-28: the Echo Show pairs (criterion 2, first half)
+
+MEASURED on the fork owner's network: Windows 11, WSL 2 mirrored mode, `main` at `9d568b03` or later, `--source simulated --matter --matter-test-toggle-secs 30`. The occupancy source was the SYNTHETIC toggle; no sensing hardware was involved. A redacted log excerpt is on issue #50.
+
+- **Pairing.** The Alexa app on an Amazon developer account paired the bridge over the network, without Bluetooth, using the CSA test credentials.
+  - It went through the whole commissioning sequence: fail-safe, regulatory config, certificate chain, attestation, CSR, root certificate and NOC, then `CommissioningComplete`.
+  - It took 14 s, about 12 of them at attestation, where the app asks the user to confirm an uncertified device. The fabric label is `Alexa-1`.
+- **Subscription.** The Echo subscribed to the bridge (interval 1–120 s) half a second after pairing.
+- **Restart.** The bridge reloaded the fabric from `matter/`, and the Echo subscribed again 3 s after start-up without re-pairing.
+- **Long run.** 7 h 31 min with 948 occupancy flips, one subscription throughout, and no errors or warnings.
+- **Requests the bridge doesn't support.** The Echo sent some, and none of them stopped pairing:
+  - `SetTCAcknowledgements` (General Commissioning 0x30, command 6);
+  - ICD Management (0x46) `FeatureMap`;
+  - Descriptor (0x1D) attribute 5 on endpoints 0 and 2;
+  - a manufacturer-specific Occupancy Sensing attribute, `0x1217_0034`;
+  - two writes to OTA Software Update Requestor (0x2A).
+
+  They are candidates for the full bridge, not blockers.
+- **Still open.** Three things remain:
+  - That an occupancy change triggers an Alexa routine (the second half of criterion 2). The bridge doesn't log the reports it sends, so the owner's observation of the routine is the evidence.
+  - Criterion 1 (chip-tool or Home Assistant).
+  - Criterion 3 (multi-admin). The owner has no second Matter controller, so 1 and 3 wait for Home Assistant, which is set up when the boards arrive.
+- **Aside.** By the log's wall clock, the 30 s toggle flipped every 28.5–28.8 s. That suggests WSL's monotonic clock ran about 5% fast on this machine. It doesn't affect pairing. It would affect anything timed with the monotonic clock under WSL, so it's worth checking before any MEASURED timing comes from a WSL host.
 
 ## Alternatives considered
 

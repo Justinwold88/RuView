@@ -1034,7 +1034,7 @@ Presence, motion, person count, zones and the coarse posture label are still ser
 
 ### Matter Bridge (Apple Home / Google Home / Alexa / SmartThings)
 
-**Experimental, and not paired with any controller yet.** This is the spike from [ADR-431](adr/ADR-431-matter-bridge-sdk-spike.md). For everyday use, use the MQTT integration above. For Alexa, see [Alexa (through Home Assistant)](integrations/home-assistant.md#alexa-through-home-assistant).
+**Experimental.** In testing it has paired with an Amazon Echo Show, on test credentials, and run an Alexa routine. It isn't tested with Home Assistant or a second controller yet. This is the spike from [ADR-431](adr/ADR-431-matter-bridge-sdk-spike.md). For everyday use, use the MQTT integration above. For Alexa, see [Alexa (through Home Assistant)](integrations/home-assistant.md#alexa-through-home-assistant).
 
 What the bridge exposes:
 - One Matter bridge with one occupancy sensor for the room. Its occupancy follows the same debounced room verdict that `/api/v1/sensing/latest` reports as `classification.presence`.
@@ -1072,7 +1072,7 @@ sensing-server --source esp32 --matter --matter-setup-file matter-setup.txt
 - Under WSL 2's default NAT networking, multicast doesn't reach the LAN. Run the bridge natively on Windows, in WSL's mirrored networking mode (below), or in a VM on a bridged network.
 - If the host has no IPv6, the log shows `Matter bridge stopped: StdIoError: Address family not supported by protocol`, and the rest of the server keeps running.
 
-**On Windows, in WSL 2 mirrored mode.** This hasn't been tried with the bridge yet.
+**On Windows, in WSL 2 mirrored mode.** The Echo Show test in ADR-431 ran this way, on Windows 11.
 
 1. Mirrored mode needs Windows 11 22H2 or newer. Put this in `%USERPROFILE%\.wslconfig`, then run `wsl --shutdown`:
 
@@ -1094,7 +1094,7 @@ sensing-server --source esp32 --matter --matter-setup-file matter-setup.txt
    - Build in the Linux file system (for example `~/RuView`), not under `/mnt/c`.
 4. Windows' own DNS Client also listens on UDP 5353. If the bridge's log shows an error binding 5353, the two clash. Then try the bridge natively on Windows, or in the Hyper-V VM.
 
-**Alexa.** Amazon's prototyping guide pairs test-vendor-ID devices only when the Echo and the Alexa app are signed in to the same (free) Amazon developer account. Whether an Echo accepts this bridge is what the spike is testing.
+**Alexa.** Amazon's prototyping guide pairs test-vendor-ID devices only when the Echo and the Alexa app are signed in to the same (free) Amazon developer account. In the spike, an Echo Show set up this way paired the bridge and ran a routine started by its occupancy. The Alexa app may warn that the device isn't certified, because of the test credentials. Choose to add it anyway.
 
 Detailed entity reference, blueprint catalog, troubleshooting recipe matrix: see [`docs/integrations/home-assistant.md`](integrations/home-assistant.md).
 

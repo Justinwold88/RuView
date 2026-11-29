@@ -229,7 +229,7 @@ Always pair `--privacy-mode` with `--mqtt-tls` on non-localhost brokers.
 
 ## Alexa (through Home Assistant)
 
-Until RuView's own Matter bridge has paired with an Echo (it's an experimental spike, [ADR-431](../adr/ADR-431-matter-bridge-sdk-spike.md)), Alexa reaches RuView through Home Assistant. Alexa routines can start from a Home Assistant binary sensor only if it is shown to Alexa as a motion or contact sensor. Home Assistant does that for the `motion` and `presence` device classes, and RuView's `presence` entity uses `occupancy`. So add a motion-class sensor that follows RuView's presence.
+RuView's own Matter bridge has paired with an Echo in testing, but it's an experimental spike on test credentials ([ADR-431](../adr/ADR-431-matter-bridge-sdk-spike.md)). For everyday use, Alexa reaches RuView through Home Assistant. Alexa routines can start from a Home Assistant binary sensor only if it is shown to Alexa as a motion or contact sensor. Home Assistant does that for the `motion` and `presence` device classes, and RuView's `presence` entity uses `occupancy`. So add a motion-class sensor that follows RuView's presence.
 
 **1. Add the sensor.** In `configuration.yaml`:
 
@@ -482,12 +482,13 @@ Per [ADR-115 §3.9](../adr/ADR-115-home-assistant-integration.md#39-tls--auth), 
 
 ### Matter pairing fails
 
-The bridge is an experimental spike ([ADR-431](../adr/ADR-431-matter-bridge-sdk-spike.md)) and hasn't been paired with a controller yet, so treat this list as a starting point.
+The bridge is an experimental spike ([ADR-431](../adr/ADR-431-matter-bridge-sdk-spike.md)) and has only been paired with an Echo Show so far, so treat this list as a starting point.
 
 1. Check the log for `Matter bridge stopped`. If it says `Address family not supported by protocol`, the host has no IPv6, which Matter needs.
 2. Check the setup code: the log prints `PairingCode` and `SetupQRCode` on start while nothing is paired, and `--matter-setup-file` writes both to a file. After the first pairing, add more controllers by sharing from the first one.
 3. Make sure the host running `sensing-server` is on the same network segment as the controller, with IPv6 and mDNS (UDP 5353) passing between them. Nothing else on the host may hold UDP 5353 or 5540.
 4. If the controller complains about an uncertified or test device, that's expected: the bridge uses the CSA test vendor ID `0xFFF1` and test credentials (see [ADR §9.9](../adr/ADR-115-home-assistant-integration.md#9b-matter-path-p7p10)). Choose to add it anyway if the controller offers that.
+5. For Alexa, the Echo and the Alexa app must both be signed in to the same Amazon developer account. Otherwise the app won't pair a test-vendor-ID device.
 
 ---
 

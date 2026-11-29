@@ -1,6 +1,6 @@
 # ADR-431: Matter bridge: try rs-matter in a presence-only spike before choosing the SDK (refines ADR-115 §3.11.3)
 
-- **Status**: proposed (fork; needs the maintainer's decision). Spike in progress: the fork owner's Echo Show paired with the bridge and held a subscription for 7.5 hours; the routine half of criterion 2, and criteria 1 and 3, are still open (see [Spike log](#spike-log)).
+- **Status**: proposed (fork; needs the maintainer's decision). Spike in progress: criterion 2 is met. The fork owner's Echo Show paired with the bridge, held a subscription for 7.5 hours, and ran an Alexa routine on occupancy changes. Criteria 1 and 3 wait for Home Assistant (see [Spike log](#spike-log)).
 - **Date**: 2026-11-27
 - **Deciders**: RuView maintainers; fork owner
 - **Tags**: matter, smart-home, alexa, bridge
@@ -171,6 +171,23 @@ MEASURED on the fork owner's network: Windows 11, WSL 2 mirrored mode, `main` at
   - Criterion 1 (chip-tool or Home Assistant).
   - Criterion 3 (multi-admin). The owner has no second Matter controller, so 1 and 3 wait for Home Assistant, which is set up when the boards arrive.
 - **Aside.** By the log's wall clock, the 30 s toggle flipped every 28.5–28.8 s. That suggests WSL's monotonic clock ran about 5% fast on this machine. It doesn't affect pairing. It would affect anything timed with the monotonic clock under WSL, so it's worth checking before any MEASURED timing comes from a WSL host.
+
+### 2026-11-28: an Alexa routine runs on occupancy (criterion 2, second half)
+
+Same setup as the entry above: the SYNTHETIC 30 s toggle, no sensing hardware.
+
+- **Seen in the Alexa app.** The bridge's room shows as "RuView room", and its status changed about every 30 s.
+- **Routine.** The owner made an Alexa routine with the room's occupancy as its trigger, and it ran "every minute or so" (CLAIMED: the owner's report).
+  - With a 30 s toggle, the room becomes occupied once a minute (about 57 s by the wall clock, given the clock aside above). So the report fits a routine that runs on each change to occupied.
+  - The evidence is the owner's observation, not a log. The bridge doesn't log the reports it sends, and nothing was captured on the Alexa side.
+- **Result.** That completes **criterion 2**.
+  - It also rules out the **"fail on Alexa only"** outcome: an Echo on a developer account accepts the test-vendor-ID bridge and acts on its reports.
+  - Still not measured: how long a change takes to reach the routine. Criterion 2 sets no time limit (criterion 1's 2 s limit is for chip-tool or Home Assistant), and a WSL host's clock needs checking first.
+- **Still open.**
+  - Criterion 1 (chip-tool or Home Assistant).
+  - Criterion 3 (multi-admin).
+
+  Both wait for Home Assistant, which is set up when the boards arrive. Until they pass, the README keeps "Matter: planned" and makes no "works with Alexa" claim, as [Consequences](#consequences) says.
 
 ## Alternatives considered
 

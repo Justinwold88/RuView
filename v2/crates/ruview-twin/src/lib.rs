@@ -195,7 +195,11 @@ mod tests {
         // Every per-link deviation is exactly zero.
         for ld in &delta.per_link {
             match &ld.status {
-                LinkDeltaStatus::Evaluated { deviation, significance, .. } => {
+                LinkDeltaStatus::Evaluated {
+                    deviation,
+                    significance,
+                    ..
+                } => {
                     assert_eq!(*deviation, 0.0);
                     assert_eq!(*significance, Some(0.0));
                 }
@@ -228,7 +232,10 @@ mod tests {
         // The change is localized: every deviating link touches the moved node,
         // and links not touching it match the baseline exactly.
         for link in &delta.deviating_links {
-            assert!(link.a == moved_id || link.b == moved_id, "deviation off the moved node");
+            assert!(
+                link.a == moved_id || link.b == moved_id,
+                "deviation off the moved node"
+            );
         }
         for ld in &delta.per_link {
             let touches_moved = ld.link.a == moved_id || ld.link.b == moved_id;
@@ -287,7 +294,9 @@ mod tests {
         let ghost = LinkId::new(sensor("node-0"), sensor("ghost"));
         assert!(matches!(
             twin.predict(&ghost),
-            ExpectedDistribution::Unknown { reason: UnknownReason::MissingNode }
+            ExpectedDistribution::Unknown {
+                reason: UnknownReason::MissingNode
+            }
         ));
 
         // Observing an out-of-twin link surfaces as an unknown link in the delta.
@@ -301,7 +310,9 @@ mod tests {
         let self_link = LinkId::new(sensor("node-0"), sensor("node-0"));
         assert!(matches!(
             twin.predict(&self_link),
-            ExpectedDistribution::Unknown { reason: UnknownReason::SelfLink }
+            ExpectedDistribution::Unknown {
+                reason: UnknownReason::SelfLink
+            }
         ));
     }
 
@@ -319,7 +330,10 @@ mod tests {
         let mut d = synthetic_deployment(9);
         let dup = d.nodes[0].id.clone();
         d.nodes[1].id = dup;
-        assert!(matches!(RfTwin::build(d), Err(TwinError::DuplicateNode { .. })));
+        assert!(matches!(
+            RfTwin::build(d),
+            Err(TwinError::DuplicateNode { .. })
+        ));
 
         // Invalid propagation parameter.
         let mut d = synthetic_deployment(9);
@@ -336,7 +350,9 @@ mod tests {
             nodes.push(RadioNode {
                 id: sensor(&format!("n{i}")),
                 position: Point3::new(0.0, 0.0, 0.0),
-                located_in: Container::Space { id: SpaceId::new("s").unwrap() },
+                located_in: Container::Space {
+                    id: SpaceId::new("s").unwrap(),
+                },
                 tx_power_dbm: 20.0,
             });
         }
@@ -349,7 +365,10 @@ mod tests {
             calibration_version: "v0".into(),
             seed: 0,
         };
-        assert!(matches!(RfTwin::build(over), Err(TwinError::TooManyNodes { .. })));
+        assert!(matches!(
+            RfTwin::build(over),
+            Err(TwinError::TooManyNodes { .. })
+        ));
     }
 
     #[test]
@@ -378,10 +397,8 @@ mod tests {
         assert!(json.contains("\"evidence_level\": \"L0\""));
 
         // The delta result also round-trips.
-        let observed = ObservationSet::from_twin_prediction(&twin).with(
-            LinkId::new(sensor("node-0"), sensor("node-2")),
-            -80.0,
-        );
+        let observed = ObservationSet::from_twin_prediction(&twin)
+            .with(LinkId::new(sensor("node-0"), sensor("node-2")), -80.0);
         let delta = twin.delta(&observed);
         let dj = serde_json::to_string(&delta).unwrap();
         let back_delta: TwinDelta = serde_json::from_str(&dj).unwrap();

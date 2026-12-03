@@ -405,84 +405,118 @@ jobs:
         path: archive/v1/perf-junit.xml
 
   # Docker Build and Test
-  # NOTE: the canonical Docker build for the sensing-server is now
-  # `.github/workflows/sensing-server-docker.yml` (multi-registry push, asset
-  # smoke tests, bearer-auth smoke tests — #520/#514/#443). This job predates
-  # that workflow, points at a non-existent root `Dockerfile` with a
-  # non-existent `target: production`, and pushes to a mis-cased image name —
-  # `continue-on-error: true` until it's deleted or rewired to call the new
-  # workflow, so it doesn't gate the rest of the pipeline.
+  # Builds the sensing-server image from docker/Dockerfile.rust on every run,
+  # without pushing, and smoke-tests it the way
+  # `.github/workflows/sensing-server-docker.yml` tests the image it publishes
+  # (UI assets, /health, trusted-LAN HTTP, the bearer-token path), plus the
+  # fail-closed start from #864. That workflow runs only after a push to main
+  # or a tag, so this job is what catches a broken image before it merges.
+  # The Trivy scan here only reports: `security-scan.yml`'s Container Security
+  # Scan is the one that uploads container results to code scanning.
   docker-build:
     name: Docker Build & Test
     runs-on: ubuntu-latest
     needs: [code-quality, test, rust-tests]
-    continue-on-error: true
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    env:
+      IMAGE: ruview-sensing-server:ci
     steps:
     - name: Checkout code
-      continue-on-error: true
       uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       with:
         submodules: recursive
 
     - name: Set up Docker Buildx
-      continue-on-error: true
       uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f
 
-    - name: Log in to Container Registry
-      continue-on-error: true
-      uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9
-      with:
-        registry: ${{ env.REGISTRY }}
-        username: ${{ github.actor }}
-        password: ${{ secrets.GITHUB_TOKEN }}
-
-    - name: Extract metadata
-      continue-on-error: true
-      id: meta
-      uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302
-      with:
-        images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
-        tags: |
-          type=ref,event=branch
-          type=ref,event=pr
-          type=sha,prefix={{branch}}-
-          type=raw,value=latest,enable={{is_default_branch}}
-
-    - name: Build and push Docker image
-      continue-on-error: true
+    - name: Build the image (not pushed)
       uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a
       with:
         context: .
-        target: production
-        push: true
-        tags: ${{ steps.meta.outputs.tags }}
-        labels: ${{ steps.meta.outputs.labels }}
+        file: docker/Dockerfile.rust
+        load: true
+        push: false
+        tags: ${{ env.IMAGE }}
         cache-from: type=gha
         cache-to: type=gha,mode=max
-        platforms: linux/amd64,linux/arm64
 
-    - name: Test Docker image
-      continue-on-error: true
+    - name: Refuses to start without a token on the default bind (#864)
       run: |
-        docker run --rm -d --name test-container -p 8000:8000 ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
-        sleep 10
-        curl -f http://localhost:8000/health || exit 1
-        docker stop test-container
+        set -u
+        code=0
+        docker run --rm -e CSI_SOURCE=simulated "$IMAGE" > refused.log 2>&1 || code=$?
+        if [ "$code" != 64 ]; then
+          echo "::error::expected exit 64 with no RUVIEW_API_TOKEN on 0.0.0.0, got $code"
+          cat refused.log
+          exit 1
+        fi
 
-    - name: Run container security scan
-      continue-on-error: true
+    - name: Smoke-test UI assets and trusted-LAN HTTP
+      run: |
+        set -euo pipefail
+        docker run --rm --entrypoint sh "$IMAGE" -c \
+          'ls /app/ui/observatory.html /app/ui/pose-fusion.html /app/ui/index.html /app/ui/viz.html >/dev/null'
+        docker run --rm --entrypoint sh "$IMAGE" -c 'ls -d /app/ui/observatory /app/ui/pose-fusion >/dev/null'
+        docker run -d --name lan -p 127.0.0.1:3000:3000 \
+          -e CSI_SOURCE=simulated -e RUVIEW_ALLOW_UNAUTHENTICATED=1 "$IMAGE"
+        for _ in $(seq 1 30); do
+          curl -fsS http://127.0.0.1:3000/health >/dev/null 2>&1 && break
+          sleep 1
+        done
+        curl -fsS http://127.0.0.1:3000/health > health.json
+        cat health.json; echo
+        python3 -c 'import json; h = json.load(open("health.json")); assert h["status"] == "ok" and h["source"] == "simulated", h'
+        curl -fsS http://127.0.0.1:3000/api/v1/info >/dev/null
+        curl -fsS http://127.0.0.1:3000/ui/observatory.html >/dev/null
+        curl -fsS http://127.0.0.1:3000/ui/pose-fusion.html >/dev/null
+        docker rm -f lan >/dev/null
+
+    - name: Smoke-test the bearer-token path
+      run: |
+        set -euo pipefail
+        token="$(openssl rand -hex 32)"
+        echo "::add-mask::$token"
+        docker run -d --name auth -p 127.0.0.1:3000:3000 \
+          -e CSI_SOURCE=simulated -e RUVIEW_API_TOKEN="$token" "$IMAGE"
+        for _ in $(seq 1 30); do
+          curl -fsS http://127.0.0.1:3000/health >/dev/null 2>&1 && break
+          sleep 1
+        done
+        # /health stays open for container probes; the API needs the token.
+        curl -fsS http://127.0.0.1:3000/health >/dev/null
+        for path in /api/v1/info /api/v1/sensing/latest; do
+          code=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:3000$path")
+          test "$code" = 401 || { echo "::error::$path answered $code with no bearer header (expected 401)"; exit 1; }
+          code=$(curl -s -o /dev/null -w '%{http_code}' -H 'Authorization: Bearer wrong' "http://127.0.0.1:3000$path")
+          test "$code" = 401 || { echo "::error::$path answered $code to a wrong bearer value (expected 401)"; exit 1; }
+          curl -fsS -H "Authorization: Bearer $token" "http://127.0.0.1:3000$path" >/dev/null
+        done
+        docker logs auth > auth.log 2>&1
+        if grep -qF "$token" auth.log; then
+          echo "::error::the API token appears in the container log"
+          exit 1
+        fi
+        docker rm -f auth >/dev/null
+
+    - name: Show container logs on failure
+      if: failure()
+      run: |
+        for c in lan auth; do
+          echo "::group::$c"
+          docker logs "$c" 2>&1 | tail -n 100 || true
+          echo "::endgroup::"
+        done
+
+    - name: Scan the image with Trivy (report only)
       uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
       with:
-        image-ref: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
-        format: 'sarif'
-        output: 'trivy-results.sarif'
-
-    - name: Upload Trivy scan results
-      continue-on-error: true
-      uses: github/codeql-action/upload-sarif@a2983b8bed1923f44751c5c43237f479442827b3
-      if: always()
-      with:
-        sarif_file: 'trivy-results.sarif'
+        image-ref: ${{ env.IMAGE }}
+        format: table
+        severity: CRITICAL,HIGH
+        ignore-unfixed: true
+        exit-code: '0'
 
   # API Documentation
   docs:

@@ -53,6 +53,7 @@ docker run --rm --net=host \
 ```
 
 - `-e MQTT_PASSWORD` passes the password into the container; `--mqtt-password-env` only names the variable.
+- If you run Docker with `sudo`, `sudo` starts `docker` with a clean environment, so `-e MQTT_PASSWORD -e RUVIEW_API_TOKEN` pass empty values and the container stops with `refusing to start sensing-server` even though you exported both. Either pass the values explicitly, `-e MQTT_PASSWORD="$MQTT_PASSWORD" -e RUVIEW_API_TOKEN="$RUVIEW_API_TOKEN"`, or add your user to the `docker` group ([Docker's post-install steps](https://docs.docker.com/engine/install/linux-postinstall/); the group grants root-level access to Docker) and drop `sudo`.
 - `CSI_SOURCE` sets the data source. Passing `--source esp32` after the image name also works; if both are given, the flag wins.
 - `RUVIEW_UDP_ALLOW` lets ESP32 frames in. Without it the CSI receiver stays on loopback ([ADR-296](../adr/ADR-296-sensor-data-plane-bind-hardening.md), [#2089](https://github.com/ruvnet/RuView/issues/2089)) and no node appears.
 - Plain MQTT to a broker on another host logs `MQTT: plaintext MQTT on non-localhost broker … deprecated` and then publishes normally ([ADR-115 §3.9](../adr/ADR-115-home-assistant-integration.md#39-tls--auth)). Add `--mqtt-tls` (and the broker's TLS port) to encrypt the link. Plain MQTT is only reasonable on a network you trust.

@@ -60,7 +60,7 @@ jobs:
     timeout-minutes: 45
     steps:
       - name: Checkout recursively
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           submodules: recursive
@@ -231,7 +231,7 @@ jobs:
 
       - name: Upload feature-off dependency tree
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: ruforecast-feature-off-tree
           path: v2/crates/ruforecast/forecast-feature-off-tree.txt
@@ -243,7 +243,7 @@ jobs:
     timeout-minutes: 45
     steps:
       - name: Checkout recursively
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           submodules: recursive
@@ -440,7 +440,7 @@ jobs:
 
       - name: Upload hosted dependency tree
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: ruforecast-hosted-feature-tree
           path: v2/crates/ruforecast/forecast-hosted-feature-tree.txt
@@ -452,7 +452,7 @@ jobs:
     timeout-minutes: 90
     steps:
       - name: Checkout recursively
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           submodules: recursive
@@ -574,7 +574,7 @@ jobs:
 
       - name: Upload informational benchmark logs
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: ruforecast-informational-cpu-benchmarks
           path: bench-out/ruforecast/
@@ -586,7 +586,7 @@ jobs:
     timeout-minutes: 60
     steps:
       - name: Checkout recursively
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           submodules: recursive

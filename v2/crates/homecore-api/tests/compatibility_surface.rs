@@ -123,7 +123,11 @@ async fn history_and_logbook_unfiltered_are_not_capped_by_entity_count() {
             Context::new(),
         );
     }
-    assert_eq!(homecore.states().all().len(), 40, "sanity: more than MAX_HISTORY_ENTITIES");
+    assert_eq!(
+        homecore.states().all().len(),
+        40,
+        "sanity: more than MAX_HISTORY_ENTITIES"
+    );
 
     let tokens = LongLivedTokenStore::empty();
     tokens.register("test-token").await;
@@ -178,7 +182,10 @@ async fn history_explicit_oversized_filter_is_still_rejected() {
     let state =
         SharedState::with_tokens(homecore, "Test", "test", tokens).with_recorder(Some(recorder));
 
-    let filter: String = (0..40).map(|i| format!("sensor.probe_{i}")).collect::<Vec<_>>().join(",");
+    let filter: String = (0..40)
+        .map(|i| format!("sensor.probe_{i}"))
+        .collect::<Vec<_>>()
+        .join(",");
     let response = router(state)
         .oneshot(
             Request::builder()

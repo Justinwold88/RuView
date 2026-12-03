@@ -286,7 +286,10 @@ fn extract_string_field(json: &str, key: &str) -> Option<String> {
 fn extract_bool_field(json: &str, key: &str) -> Option<bool> {
     let pattern = format!("\"{key}\"");
     let key_pos = json.find(&pattern)?;
-    let after = json[key_pos + pattern.len()..].trim_start().strip_prefix(':')?.trim_start();
+    let after = json[key_pos + pattern.len()..]
+        .trim_start()
+        .strip_prefix(':')?
+        .trim_start();
     if after.starts_with("true") {
         Some(true)
     } else if after.starts_with("false") {
@@ -354,7 +357,9 @@ mod tests {
         let start = Instant::now();
         let result = MacosCoreWlanScanner::with_path(path.to_string_lossy()).scan_sync();
         std::fs::remove_file(path).unwrap();
-        assert!(matches!(result, Err(WifiScanError::ProcessError(ref e)) if e.contains("timed out")));
+        assert!(
+            matches!(result, Err(WifiScanError::ProcessError(ref e)) if e.contains("timed out"))
+        );
         assert!(start.elapsed() < Duration::from_secs(15));
     }
 
@@ -409,7 +414,11 @@ mod tests {
         assert_eq!(obs[0].channel, 40);
         assert!(obs[0].ssid.is_empty(), "never invent an SSID");
         assert_ne!(obs[0].bssid.0, [0; 6]);
-        assert_eq!(obs[0].bssid.0[0] & 0x03, 0x02, "locally administered unicast");
+        assert_eq!(
+            obs[0].bssid.0[0] & 0x03,
+            0x02,
+            "locally administered unicast"
+        );
         // Stable across samples, distinct from any real SSID's synthetic id.
         let again = parse_macos_scan_output(output).unwrap();
         assert_eq!(obs[0].bssid, again[0].bssid);
@@ -428,15 +437,22 @@ mod tests {
 
     #[test]
     fn extract_bool_field_basic() {
-        assert_eq!(extract_bool_field(r#"{"connected":true}"#, "connected"), Some(true));
-        assert_eq!(extract_bool_field(r#"{"connected" : false}"#, "connected"), Some(false));
+        assert_eq!(
+            extract_bool_field(r#"{"connected":true}"#, "connected"),
+            Some(true)
+        );
+        assert_eq!(
+            extract_bool_field(r#"{"connected" : false}"#, "connected"),
+            Some(false)
+        );
         assert_eq!(extract_bool_field(r#"{"connected":1}"#, "connected"), None);
         assert_eq!(extract_bool_field(r#"{"x":true}"#, "connected"), None);
     }
 
     #[test]
     fn real_bssid_without_ssid_is_preserved() {
-        let output = r#"{"ssid":"","bssid":"aa:bb:cc:dd:ee:ff","rssi":-65,"noise":-88,"channel":36}"#;
+        let output =
+            r#"{"ssid":"","bssid":"aa:bb:cc:dd:ee:ff","rssi":-65,"noise":-88,"channel":36}"#;
         let obs = parse_macos_scan_output(output).unwrap();
         assert_eq!(obs.len(), 1);
         assert_eq!(obs[0].bssid.to_string(), "aa:bb:cc:dd:ee:ff");

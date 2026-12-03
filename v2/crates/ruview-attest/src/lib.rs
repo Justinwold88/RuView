@@ -528,7 +528,8 @@ mod tests {
     #[test]
     fn valid_measurement_verifies() {
         let mut v = make_verifier();
-        let m = SignedMeasurement::sign(&signer(), device(), 1, Timestamp(1000), b"csi-frame", None);
+        let m =
+            SignedMeasurement::sign(&signer(), device(), 1, Timestamp(1000), b"csi-frame", None);
         let out = v.verify(&m, b"csi-frame", Timestamp(1000)).unwrap();
         assert_eq!(out.device, device());
         assert_eq!(out.sequence, 1);
@@ -560,11 +561,17 @@ mod tests {
         v.verify(&m3, b"p", now).unwrap();
 
         // Exact replay of sequence 3.
-        assert_eq!(v.verify(&m3, b"p", now), Err(VerifyError::Replay { last: 3, got: 3 }));
+        assert_eq!(
+            v.verify(&m3, b"p", now),
+            Err(VerifyError::Replay { last: 3, got: 3 })
+        );
 
         // Older sequence 2.
         let m2 = SignedMeasurement::sign(&signer(), device(), 2, now, b"p", None);
-        assert_eq!(v.verify(&m2, b"p", now), Err(VerifyError::Replay { last: 3, got: 2 }));
+        assert_eq!(
+            v.verify(&m2, b"p", now),
+            Err(VerifyError::Replay { last: 3, got: 2 })
+        );
 
         // A strictly greater sequence still works, and the rejected frames did
         // not consume a sequence slot.
@@ -580,7 +587,9 @@ mod tests {
         let m = SignedMeasurement::sign(&signer(), device(), 1, Timestamp(0), b"p", None);
         assert_eq!(
             v.verify(&m, b"p", Timestamp(2_000_000_000)),
-            Err(VerifyError::Stale { by_nanos: 1_000_000_000 })
+            Err(VerifyError::Stale {
+                by_nanos: 1_000_000_000
+            })
         );
         // Rejected frame did not advance sequence state.
         assert_eq!(v.last_sequence(&device()), None);
@@ -593,16 +602,22 @@ mod tests {
         let m = SignedMeasurement::sign(&signer(), device(), 1, Timestamp(500_000_000), b"p", None);
         assert_eq!(
             v.verify(&m, b"p", Timestamp(0)),
-            Err(VerifyError::FutureDated { by_nanos: 400_000_000 })
+            Err(VerifyError::FutureDated {
+                by_nanos: 400_000_000
+            })
         );
     }
 
     #[test]
     fn tampered_payload_rejected() {
         let mut v = make_verifier();
-        let m = SignedMeasurement::sign(&signer(), device(), 1, Timestamp(0), b"real-payload", None);
+        let m =
+            SignedMeasurement::sign(&signer(), device(), 1, Timestamp(0), b"real-payload", None);
         // Same envelope, but a different payload is presented at ingest.
-        assert_eq!(v.verify(&m, b"evil-payload", Timestamp(0)), Err(VerifyError::Tampered));
+        assert_eq!(
+            v.verify(&m, b"evil-payload", Timestamp(0)),
+            Err(VerifyError::Tampered)
+        );
         assert_eq!(v.last_sequence(&device()), None);
     }
 
@@ -612,7 +627,10 @@ mod tests {
         let mut m = SignedMeasurement::sign(&signer(), device(), 1, Timestamp(0), b"p", None);
         // Flip the sequence without re-signing.
         m.content.sequence = 999;
-        assert_eq!(v.verify(&m, b"p", Timestamp(0)), Err(VerifyError::BadSignature));
+        assert_eq!(
+            v.verify(&m, b"p", Timestamp(0)),
+            Err(VerifyError::BadSignature)
+        );
     }
 
     #[test]
@@ -620,7 +638,10 @@ mod tests {
         let mut v = make_verifier();
         let attacker = Blake3MacSigner::new([9u8; TAG_LEN]);
         let m = SignedMeasurement::sign(&attacker, device(), 1, Timestamp(0), b"p", None);
-        assert_eq!(v.verify(&m, b"p", Timestamp(0)), Err(VerifyError::BadSignature));
+        assert_eq!(
+            v.verify(&m, b"p", Timestamp(0)),
+            Err(VerifyError::BadSignature)
+        );
     }
 
     #[test]
@@ -628,7 +649,10 @@ mod tests {
         let mut v = make_verifier();
         let stranger = DeviceId::new("rogue-node").unwrap();
         let m = SignedMeasurement::sign(&signer(), stranger, 1, Timestamp(0), b"p", None);
-        assert_eq!(v.verify(&m, b"p", Timestamp(0)), Err(VerifyError::UnknownDevice));
+        assert_eq!(
+            v.verify(&m, b"p", Timestamp(0)),
+            Err(VerifyError::UnknownDevice)
+        );
     }
 
     #[test]

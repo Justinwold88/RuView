@@ -793,11 +793,17 @@ mod tests {
         let c = ctx("lab", "adult");
 
         ledger
-            .append(EvidenceRecord::measured(c.clone(), metrics(100), EvidenceLevel::L3, "repro-1", 1).unwrap())
+            .append(
+                EvidenceRecord::measured(c.clone(), metrics(100), EvidenceLevel::L3, "repro-1", 1)
+                    .unwrap(),
+            )
             .unwrap();
         // A "correction" is appended, not edited in place.
         ledger
-            .append(EvidenceRecord::measured(c.clone(), metrics(50), EvidenceLevel::L3, "repro-2", 2).unwrap())
+            .append(
+                EvidenceRecord::measured(c.clone(), metrics(50), EvidenceLevel::L3, "repro-2", 2)
+                    .unwrap(),
+            )
             .unwrap();
 
         let slice = ledger.query(&c);
@@ -822,10 +828,24 @@ mod tests {
 
         // Kitchen: perfect. Bedroom: poor. A pooled average would hide the poor
         // context; per-context summaries must not.
-        let good = AccuracyMetrics { moving_recall: 1.0, ..metrics(100) };
-        let bad = AccuracyMetrics { moving_recall: 0.0, ..metrics(100) };
-        ledger.append(EvidenceRecord::measured(kitchen.clone(), good, EvidenceLevel::L3, "r", 1).unwrap()).unwrap();
-        ledger.append(EvidenceRecord::measured(bedroom.clone(), bad, EvidenceLevel::L3, "r", 2).unwrap()).unwrap();
+        let good = AccuracyMetrics {
+            moving_recall: 1.0,
+            ..metrics(100)
+        };
+        let bad = AccuracyMetrics {
+            moving_recall: 0.0,
+            ..metrics(100)
+        };
+        ledger
+            .append(
+                EvidenceRecord::measured(kitchen.clone(), good, EvidenceLevel::L3, "r", 1).unwrap(),
+            )
+            .unwrap();
+        ledger
+            .append(
+                EvidenceRecord::measured(bedroom.clone(), bad, EvidenceLevel::L3, "r", 2).unwrap(),
+            )
+            .unwrap();
 
         let summaries = ledger.summarize();
         assert_eq!(summaries.len(), 2, "one summary per context, never pooled");
@@ -852,9 +872,16 @@ mod tests {
         let c = ctx("lab", "adult");
 
         // A strong measured record...
-        ledger.append(EvidenceRecord::measured(c.clone(), metrics(100), EvidenceLevel::L4, "repro", 1).unwrap()).unwrap();
+        ledger
+            .append(
+                EvidenceRecord::measured(c.clone(), metrics(100), EvidenceLevel::L4, "repro", 1)
+                    .unwrap(),
+            )
+            .unwrap();
         // ...alongside a synthetic (L0) record in the same context.
-        ledger.append(EvidenceRecord::synthetic(c.clone(), metrics(100), 2).unwrap()).unwrap();
+        ledger
+            .append(EvidenceRecord::synthetic(c.clone(), metrics(100), 2).unwrap())
+            .unwrap();
 
         let summary = ledger.query(&c).summarize();
         match summary.evidence {
@@ -897,7 +924,10 @@ mod tests {
         assert!(!summary.has_evidence());
         assert_eq!(summary.evidence, SummaryEvidence::NoEvidence);
         // Explicitly NOT a zero-accuracy Aggregated summary.
-        assert!(!matches!(summary.evidence, SummaryEvidence::Aggregated { .. }));
+        assert!(!matches!(
+            summary.evidence,
+            SummaryEvidence::Aggregated { .. }
+        ));
     }
 
     #[test]
@@ -905,8 +935,18 @@ mod tests {
         let build = || {
             let mut ledger = EvidenceLedger::new();
             let c = ctx("kitchen", "adult");
-            ledger.append(EvidenceRecord::measured(c.clone(), metrics(100), EvidenceLevel::L3, "r1", 10).unwrap()).unwrap();
-            ledger.append(EvidenceRecord::measured(c.clone(), metrics(300), EvidenceLevel::L4, "r2", 20).unwrap()).unwrap();
+            ledger
+                .append(
+                    EvidenceRecord::measured(c.clone(), metrics(100), EvidenceLevel::L3, "r1", 10)
+                        .unwrap(),
+                )
+                .unwrap();
+            ledger
+                .append(
+                    EvidenceRecord::measured(c.clone(), metrics(300), EvidenceLevel::L4, "r2", 20)
+                        .unwrap(),
+                )
+                .unwrap();
             ledger
         };
 
@@ -917,7 +957,10 @@ mod tests {
         // Sample-weighted mean check: same metrics, weights 100 and 300 → 0.8.
         let c = ctx("kitchen", "adult");
         let s = build().query(&c).summarize();
-        if let SummaryEvidence::Aggregated { level, metrics: m, .. } = &s.evidence {
+        if let SummaryEvidence::Aggregated {
+            level, metrics: m, ..
+        } = &s.evidence
+        {
             assert_eq!(*level, EvidenceLevel::L3); // floor of L3 and L4
             assert_eq!(m.sample_count, 400);
             assert!((m.moving_recall - 0.8).abs() < 1e-12);
@@ -944,17 +987,26 @@ mod tests {
             EvidenceError::IdTooLong { .. }
         ));
 
-        let bad_rate = AccuracyMetrics { moving_recall: 1.5, ..metrics(1) };
+        let bad_rate = AccuracyMetrics {
+            moving_recall: 1.5,
+            ..metrics(1)
+        };
         assert!(matches!(
             bad_rate.validate().unwrap_err(),
             EvidenceError::RateOutOfRange { .. }
         ));
-        let nan = AccuracyMetrics { uncertainty: f64::NAN, ..metrics(1) };
+        let nan = AccuracyMetrics {
+            uncertainty: f64::NAN,
+            ..metrics(1)
+        };
         assert!(matches!(
             nan.validate().unwrap_err(),
             EvidenceError::NegativeMagnitude { .. }
         ));
-        let zero = AccuracyMetrics { sample_count: 0, ..metrics(1) };
+        let zero = AccuracyMetrics {
+            sample_count: 0,
+            ..metrics(1)
+        };
         assert_eq!(zero.validate().unwrap_err(), EvidenceError::ZeroSamples);
 
         let c = ctx("lab", "adult");
@@ -968,9 +1020,13 @@ mod tests {
     fn ledger_capacity_is_bounded() {
         let mut ledger = EvidenceLedger::with_capacity(1);
         let c = ctx("lab", "adult");
-        ledger.append(EvidenceRecord::synthetic(c.clone(), metrics(1), 1).unwrap()).unwrap();
+        ledger
+            .append(EvidenceRecord::synthetic(c.clone(), metrics(1), 1).unwrap())
+            .unwrap();
         assert_eq!(
-            ledger.append(EvidenceRecord::synthetic(c, metrics(1), 2).unwrap()).unwrap_err(),
+            ledger
+                .append(EvidenceRecord::synthetic(c, metrics(1), 2).unwrap())
+                .unwrap_err(),
             EvidenceError::LedgerFull { max: 1 }
         );
     }

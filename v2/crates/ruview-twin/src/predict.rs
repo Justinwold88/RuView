@@ -82,7 +82,11 @@ const MIN_DISTANCE_M: f64 = 1e-6;
 /// Returns `None` if the result is non-finite. `d` must already be `>=`
 /// [`MIN_DISTANCE_M`].
 #[must_use]
-pub fn path_loss_db(params: &PropagationParams, distance_m: f64, wall_attenuation_db: f64) -> Option<f64> {
+pub fn path_loss_db(
+    params: &PropagationParams,
+    distance_m: f64,
+    wall_attenuation_db: f64,
+) -> Option<f64> {
     let pl = params.reference_loss_db
         + 10.0 * params.path_loss_exponent * (distance_m / params.reference_distance_m).log10()
         + wall_attenuation_db;

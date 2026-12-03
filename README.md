@@ -223,7 +223,7 @@ pip install "ruview[client]"              # or: pip install "wifi-densepose[clie
 
 # from ruview import BreathingExtractor, HeartRateExtractor   # equivalent to:
 # from wifi_densepose import BreathingExtractor, HeartRateExtractor
-# from ruview.client import SensingClient, RuViewMqttClient
+# from wifi_densepose.client import SensingClient, RuViewMqttClient
 ```
 
 </details>

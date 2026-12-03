@@ -2993,6 +2993,7 @@ If you exported it and still get this message, check whether you run Docker with
 Add the WebSocket port mapping:
 
 ```bash
+export RUVIEW_API_TOKEN=$(openssl rand -hex 32)
 docker run -p 127.0.0.1:3000:3000 -p 127.0.0.1:3001:3001 -e RUVIEW_API_TOKEN ruvnet/wifi-densepose:latest
 ```
 

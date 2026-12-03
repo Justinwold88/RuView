@@ -75,7 +75,7 @@ WiFi DensePose turns commodity WiFi signals into real-time human pose estimation
 | **RAM** | 4 GB | 8 GB+ |
 | **Disk** | 2 GB free | 5 GB free |
 | **Docker** (for Docker path) | Docker 20+ | Docker 24+ |
-| **Rust** (for source build) | 1.70+ | 1.85+ |
+| **Rust** (for source build) | The version pinned in `v2/rust-toolchain.toml` (rustup installs it) | Same |
 | **Python** (for legacy v1) | 3.10+ | 3.13+ |
 
 **Hardware for live sensing (optional):**
@@ -198,8 +198,8 @@ reads better in your code:
 
 | PyPI | Install | Latest | Import |
 |---|---|---|---|
-| [`ruview`](https://pypi.org/project/ruview/) | `pip install ruview` | `2.0.0a1` | `from ruview import ...` |
-| [`wifi-densepose`](https://pypi.org/project/wifi-densepose/) | `pip install wifi-densepose` | `2.0.0a1` | `from wifi_densepose import ...` |
+| [`ruview`](https://pypi.org/project/ruview/) | `pip install ruview` | `2.0.0` | `from ruview import ...` |
+| [`wifi-densepose`](https://pypi.org/project/wifi-densepose/) | `pip install wifi-densepose` | `2.0.0` | `from wifi_densepose import ...` |
 
 ```bash
 pip install ruview                        # core DSP (~250 KB compiled wheel)
@@ -211,15 +211,16 @@ pip install "ruview[client]"              # + asyncio WebSocket + paho-mqtt
 from ruview import BreathingExtractor, HeartRateExtractor
 br = BreathingExtractor.esp32_default()   # 56 subcarriers @ 100 Hz, 30s window
 
-# live sensing-server stream
-from ruview.client import SensingClient, EdgeVitalsMessage
+# live sensing-server stream. The clients live in wifi_densepose.client
+# under either install name: `ruview` re-exports only the top-level classes.
+from wifi_densepose.client import SensingClient, EdgeVitalsMessage
 async with SensingClient("ws://localhost:8765/ws/sensing") as c:
     async for msg in c.stream():
         if isinstance(msg, EdgeVitalsMessage):
             print(msg.breathing_rate_bpm, msg.heartrate_bpm)
 
 # Home Assistant semantic primitives (ADR-115 HA-MIND)
-from ruview.client import (
+from wifi_densepose.client import (
     RuViewMqttClient, SemanticPrimitive, SemanticPrimitiveListener,
 )
 ```
@@ -3002,11 +3003,13 @@ Firmware versions prior to v0.4.1 had `CONFIG_ESP_WIFI_CSI_ENABLED` disabled in 
 
 ### Build: Rust compilation errors
 
-Ensure Rust 1.75+ is installed (1.85+ recommended):
+The workspace pins its Rust version in `v2/rust-toolchain.toml`, and rustup installs it the first time you run cargo in `v2/`. Check which version is active, and that the git submodules are present, since several workspace crates live in them:
 ```bash
-rustup update stable
+cd v2
 rustc --version
+git submodule update --init --recursive
 ```
+`failed to load manifest for workspace member` means the submodules are missing.
 
 ### Build: Linux native desktop prerequisites
 

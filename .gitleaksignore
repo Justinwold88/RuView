@@ -1,0 +1,53 @@
+# Gitleaks findings reviewed by hand on 2026-12-02, in the fork's security review.
+# Every entry is in commits inherited from ruvnet/RuView; none comes from a fork-only commit.
+# A fingerprint is commit:file:rule:line, so a new commit with the same text is still reported.
+# Add an entry only after reviewing the finding, with a comment saying why.
+
+# 32: test fixtures, documentation placeholders, protocol sample values, content hashes and public keys
+8d2be98ed7a7543ceed843d875acbe14904d7c86:harness/ruview/.harness/manifest.json:generic-api-key:41
+6112a185dfc4f1789f3a679b6c06d7b1717caaf4:harness/ruview/.harness/manifest.json:generic-api-key:41
+d36f346bbaa360ba8e3e29ab90164bbaddc883ce:harness/ruview/test/spaces.test.mjs:jwt:88
+705a167ffea5632ba04f1f80e2e1841c44214b3a:v2/crates/wifi-densepose-sensing-server/tests/auth_wiring.rs:generic-api-key:126
+499cec79140166b0807b50d3d7107754cfcf32c6:v2/crates/ruview-auth/tests/verifier_matrix.rs:jwt:68
+65648fe4c26d92cc3510531847288e685c85fe09:v2/crates/wifi-densepose-sensing-server/src/main.rs:generic-api-key:9148
+c6b4d36ba3a790d464c87e9c16970ee037c3c26e:docs/adr/ADR-186-training-progress-api.md:generic-api-key:376
+3e2763daf74e14cd372cf8352c0b0621233ee3c1:v2/crates/homecore-api/README.md:curl-auth-header:107
+3e2763daf74e14cd372cf8352c0b0621233ee3c1:v2/crates/homecore-api/README.md:curl-auth-header:111
+c641fc44ae546728c749d5050819eb23b401c8da:.github/workflows/sensing-server-docker.yml:curl-auth-header:145
+407b46b206757e6c2e7c71cbac3e3f1e7b88b843:vendor/midstream/AIMDS/crates/aimds-detection/tests/detection_tests.rs:generic-api-key:91
+407b46b206757e6c2e7c71cbac3e3f1e7b88b843:vendor/sublinear-time-solver/crates/bit-parallel-search/bit-parallel-search/bit-parallel-search/test_data/http_header.txt:generic-api-key:14
+d803bfe2b1fe7f5e219e50ac20d6801a0a58ac75:.claude/agents/payments/agentic-payments.md:generic-api-key:35
+d803bfe2b1fe7f5e219e50ac20d6801a0a58ac75:.github/workflows/build-native.yml:generic-api-key:122
+d803bfe2b1fe7f5e219e50ac20d6801a0a58ac75:crates/ruvector-mincut/docs/adr/ADR-001-anytime-valid-coherence-gate.md:generic-api-key:1303
+d803bfe2b1fe7f5e219e50ac20d6801a0a58ac75:crates/ruvector-tiny-dancer-core/docs/ADMIN_API_QUICKSTART.md:curl-auth-header:117
+d803bfe2b1fe7f5e219e50ac20d6801a0a58ac75:crates/ruvector-tiny-dancer-core/examples/README.md:curl-auth-header:50
+d803bfe2b1fe7f5e219e50ac20d6801a0a58ac75:crates/ruvector-tiny-dancer-core/examples/README.md:curl-auth-header:54
+d803bfe2b1fe7f5e219e50ac20d6801a0a58ac75:crates/ruvector-tiny-dancer-core/examples/README.md:curl-auth-header:58
+d803bfe2b1fe7f5e219e50ac20d6801a0a58ac75:crates/ruvector-tiny-dancer-core/docs/API.md:curl-auth-header:213
+d803bfe2b1fe7f5e219e50ac20d6801a0a58ac75:crates/ruvector-tiny-dancer-core/docs/API.md:curl-auth-header:247
+d803bfe2b1fe7f5e219e50ac20d6801a0a58ac75:crates/ruvector-tiny-dancer-core/docs/API.md:curl-auth-header:315
+d803bfe2b1fe7f5e219e50ac20d6801a0a58ac75:crates/ruvector-tiny-dancer-core/docs/API.md:curl-auth-header:410
+d803bfe2b1fe7f5e219e50ac20d6801a0a58ac75:crates/ruvector-tiny-dancer-core/docs/API.md:curl-auth-header:631
+d803bfe2b1fe7f5e219e50ac20d6801a0a58ac75:examples/edge-net/dashboard/tests/CLI_TEST_REPORT.md:generic-api-key:158
+d803bfe2b1fe7f5e219e50ac20d6801a0a58ac75:examples/vibecast-7sense/crates/sevensense-api/README.md:curl-auth-header:344
+6ed69a3d4822f3031ca1b7fd134c9225eb6a61c6:.claude/agents/payments/agentic-payments.md:generic-api-key:35
+5101504b72afc868a1be17bd6060651d21436251:docs/security-features.md:curl-auth-header:101
+ccc0957fb68b9c2992663faa541d08d9ce7eafbd:docs/api_reference.md:generic-api-key:65
+c378b705cafd6e33c8eac59d307dc9f3264be5b5:docs/user-guide/api-reference.md:generic-api-key:45
+c378b705cafd6e33c8eac59d307dc9f3264be5b5:docs/api/rest-endpoints.md:generic-api-key:81
+c378b705cafd6e33c8eac59d307dc9f3264be5b5:docs/api/rest-endpoints.md:generic-api-key:84
+
+# 7: partial keys quoted, already truncated, in a vendored security report (vendor/midstream, since removed)
+407b46b206757e6c2e7c71cbac3e3f1e7b88b843:vendor/midstream/AIMDS/docs/status/FINAL_STATUS.md:generic-api-key:177
+407b46b206757e6c2e7c71cbac3e3f1e7b88b843:vendor/midstream/AIMDS/reports/CRITICAL_FIXES_REQUIRED.md:generic-api-key:21
+407b46b206757e6c2e7c71cbac3e3f1e7b88b843:vendor/midstream/AIMDS/reports/CRITICAL_FIXES_REQUIRED.md:generic-api-key:24
+407b46b206757e6c2e7c71cbac3e3f1e7b88b843:vendor/midstream/AIMDS/reports/SECURITY_AUDIT_REPORT.md:generic-api-key:36
+407b46b206757e6c2e7c71cbac3e3f1e7b88b843:vendor/midstream/AIMDS/reports/SECURITY_AUDIT_REPORT.md:generic-api-key:39
+407b46b206757e6c2e7c71cbac3e3f1e7b88b843:vendor/midstream/docs/SECURITY_AUDIT_SUMMARY.md:generic-api-key:18
+407b46b206757e6c2e7c71cbac3e3f1e7b88b843:vendor/midstream/docs/SECURITY_AUDIT_SUMMARY.md:generic-api-key:30
+
+# 4: values that may be real, in upstream history only (none is in the current tree); for the upstream owner to rotate
+2b8a7cc4585b3b49e9df8033a6478306a186d618:examples/happiness-vector/provision_swarm.sh:generic-api-key:21
+407b46b206757e6c2e7c71cbac3e3f1e7b88b843:vendor/midstream/docs/SECURITY_AUDIT_SUMMARY.md:generic-api-key:81
+407b46b206757e6c2e7c71cbac3e3f1e7b88b843:vendor/midstream/docs/SECURITY_AUDIT_SUMMARY.md:generic-api-key:82
+c378b705cafd6e33c8eac59d307dc9f3264be5b5:k8s/ingress.yaml:generic-api-key:280

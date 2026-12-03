@@ -76,7 +76,7 @@ jobs:
       run: |
         python -m pip install --upgrade pip
         pip install -r requirements.txt
-        pip install bandit semgrep safety
+        pip install "bandit[sarif]" semgrep
 
     - name: Run Bandit security scan
       run: |
@@ -151,19 +151,24 @@ jobs:
       run: |
         python -m pip install --upgrade pip
         pip install -r requirements.txt
-        pip install safety pip-audit
-
-    - name: Run Safety check
-      run: |
-        safety check --json --output safety-report.json
-      continue-on-error: true
+        pip install pip-audit
 
     - name: Run pip-audit
       run: |
         pip-audit --format=json --output=pip-audit-report.json
       continue-on-error: true
 
+    # Snyk needs a SNYK_TOKEN secret. Without one (forks), skip it instead
+    # of failing with 401 and an upload of a file that was never written.
+    - name: Check for a Snyk token
+      id: snyk
+      env:
+        SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+      run: |
+        if [ -n "$SNYK_TOKEN" ]; then echo "enabled=true" >> "$GITHUB_OUTPUT"; fi
+
     - name: Run Snyk vulnerability scan
+      if: steps.snyk.outputs.enabled == 'true'
       uses: snyk/actions/python@9adf32b1121593767fc3c057af55b55db032dc04 # v1.0.0
       env:
         SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
@@ -174,7 +179,7 @@ jobs:
     - name: Upload Snyk results to GitHub Security
       continue-on-error: true
       uses: github/codeql-action/upload-sarif@a2983b8bed1923f44751c5c43237f479442827b3 # v3
-      if: always()
+      if: always() && steps.snyk.outputs.enabled == 'true'
       with:
         sarif_file: snyk-results.sarif
         category: snyk
@@ -186,7 +191,6 @@ jobs:
       with:
         name: vulnerability-reports
         path: |
-          safety-report.json
           pip-audit-report.json
           snyk-results.sarif
 
@@ -285,40 +289,34 @@ jobs:
   secret-scan:
     name: Secret Scanning
     runs-on: ubuntu-latest
-    continue-on-error: true   # third-party scanners are flaky / SARIF uploads can 403; don't gate the PR
+    # Gitleaks gates: a finding fails the job unless it is listed, after
+    # review, in .gitleaksignore. TruffleHog (verified secrets only) reports.
     permissions:
       security-events: write
       actions: read
       contents: read
     steps:
     - name: Checkout code
-      continue-on-error: true
       uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       with:
         fetch-depth: 0
 
+    # No base/head: the action picks the range from the event (the pushed or
+    # pull-request commits) and scans the whole history on schedule and
+    # workflow_dispatch. A fixed base of main equals HEAD on main, and the
+    # action then refuses to scan anything.
     - name: Run TruffleHog secret scan
       continue-on-error: true
       uses: trufflesecurity/trufflehog@17456f8c7d042d8c82c9a8ca9e937231f9f42e26 # v3.95.2
       with:
         path: ./
-        base: main
-        head: HEAD
-        extra_args: --debug --only-verified
+        extra_args: --only-verified
 
     - name: Run GitLeaks secret scan
-      continue-on-error: true
       uses: gitleaks/gitleaks-action@dcedce43c6f43de0b836d1fe38946645c9c638dc # v2
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         GITLEAKS_LICENSE: ${{ secrets.GITLEAKS_LICENSE }}
-
-    - name: Run detect-secrets
-      run: |
-        pip install detect-secrets
-        detect-secrets scan --all-files --baseline .secrets.baseline
-        detect-secrets audit .secrets.baseline
-      continue-on-error: true
 
   # License compliance scanning
   license-scan:

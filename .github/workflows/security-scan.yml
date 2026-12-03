@@ -91,7 +91,7 @@ jobs:
 
     - name: Upload Bandit results to GitHub Security
       continue-on-error: true
-      uses: github/codeql-action/upload-sarif@a2983b8bed1923f44751c5c43237f479442827b3 # v3
+      uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
       if: always()
       with:
         sarif_file: bandit-results.sarif
@@ -119,7 +119,7 @@ jobs:
 
     - name: Upload Semgrep results to GitHub Security
       continue-on-error: true
-      uses: github/codeql-action/upload-sarif@a2983b8bed1923f44751c5c43237f479442827b3 # v3
+      uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
       if: always()
       with:
         sarif_file: semgrep.sarif
@@ -178,7 +178,7 @@ jobs:
 
     - name: Upload Snyk results to GitHub Security
       continue-on-error: true
-      uses: github/codeql-action/upload-sarif@a2983b8bed1923f44751c5c43237f479442827b3 # v3
+      uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
       if: always() && steps.snyk.outputs.enabled == 'true'
       with:
         sarif_file: snyk-results.sarif
@@ -239,7 +239,7 @@ jobs:
 
     - name: Upload Trivy results to GitHub Security
       continue-on-error: true
-      uses: github/codeql-action/upload-sarif@a2983b8bed1923f44751c5c43237f479442827b3 # v3
+      uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
       if: always()
       with:
         sarif_file: 'trivy-results.sarif'
@@ -279,7 +279,7 @@ jobs:
 
     - name: Upload KICS results to GitHub Security
       continue-on-error: true
-      uses: github/codeql-action/upload-sarif@a2983b8bed1923f44751c5c43237f479442827b3 # v3
+      uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
       if: always()
       with:
         sarif_file: kics-results/results.sarif
@@ -415,11 +415,11 @@ jobs:
     # step-level `if:` expressions).
     env:
       SECURITY_SLACK_WEBHOOK_URL: ${{ secrets.SECURITY_SLACK_WEBHOOK_URL }}
+    # The summary is built from the scan jobs' results alone. Each scan's
+    # report stays on its own job's artifact, so nothing is downloaded here:
+    # a download-all step read none of the files and failed on the build
+    # record that docker/build-push-action uploads (*.dockerbuild).
     steps:
-    - name: Download all artifacts
-      continue-on-error: true
-      uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-
     - name: Generate security summary
       continue-on-error: true
       run: |

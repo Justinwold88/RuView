@@ -72,7 +72,7 @@ jobs:
     name: Ruff lint (python/)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
@@ -102,7 +102,7 @@ jobs:
     name: Wheel + parity tests (features=sota)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # The python/ crate path-deps v2/crates/* and (transitively via
           # train) the vendored ruvector submodule — recursive checkout keeps
@@ -167,7 +167,7 @@ jobs:
     name: Default wheel <= 5 MiB (ADR-117 §5.4)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: recursive
 
@@ -213,7 +213,7 @@ jobs:
     name: v2 witness hash (ADR-117 §11.3)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: recursive
 
@@ -260,7 +260,7 @@ jobs:
             echo "::warning::expected_features_v2.sha256 not committed yet; generated $h1"
           fi
 
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: witness-v2-hash
           path: ${{ runner.temp }}/witness/expected_features_v2.sha256

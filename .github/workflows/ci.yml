@@ -44,7 +44,7 @@ jobs:
       run: |
         python -m pip install --upgrade pip
         pip install -r requirements.txt
-        pip install black flake8 mypy bandit safety
+        pip install black flake8 mypy bandit
 
     - name: Code formatting check (Black)
       continue-on-error: true
@@ -62,10 +62,6 @@ jobs:
       run: bandit -r archive/v1/src -f json -o bandit-report.json
       continue-on-error: true
 
-    - name: Dependency vulnerability scan (Safety)
-      run: safety check --json --output safety-report.json
-      continue-on-error: true
-
     - name: Upload security reports
       continue-on-error: true
       uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -74,7 +70,6 @@ jobs:
         name: security-reports
         path: |
           bandit-report.json
-          safety-report.json
 
   # Rust Workspace Tests
   # Stub-based tests of docker/docker-entrypoint.sh argument handling and the

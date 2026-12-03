@@ -162,9 +162,7 @@ pub fn compute_delta_with_threshold(
 
     for obs in &observed.observations {
         match predict_link(twin, &obs.link) {
-            ExpectedDistribution::Known {
-                mean, variance, ..
-            } => {
+            ExpectedDistribution::Known { mean, variance, .. } => {
                 let deviation = obs.value - mean;
                 let significance = if variance > 0.0 {
                     let sig = deviation.abs() / variance.sqrt();

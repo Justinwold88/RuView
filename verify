@@ -235,15 +235,19 @@ if [ $RUN_CRATES -eq 1 ]; then
                          "wifi-densepose-wifiscan" "wifi-densepose-train" \
                          "cog-ha-matter" "cog-person-count" "cog-pose-estimation" )
         ok=0; miss=0; unreachable=0
-        crate_json="$(mktemp)"
         for crate in "${crates_expected[@]}"; do
             # Only a 404 means the crate is missing. Any other failure (no
             # network, a proxy, a rate limit) says nothing about crates.io.
-            code=$(curl -s -o "$crate_json" -w '%{http_code}' \
-                   "https://crates.io/api/v1/crates/$crate" 2>/dev/null) || code="000"
+            # curl prints the body, then the status code on its own last
+            # line, so no temp file is needed. A failed request prints 000.
+            resp=$(curl -s -w '\n%{http_code}' \
+                   "https://crates.io/api/v1/crates/$crate" 2>/dev/null) || true
+            code=${resp##*$'\n'}
+            case "$code" in [0-9][0-9][0-9]) ;; *) code="000" ;; esac
             ver=""
             if [ "$code" = "200" ]; then
-                ver=$($PYTHON -c 'import sys,json; print(json.load(open(sys.argv[1])).get("crate",{}).get("max_version","?"))' "$crate_json" 2>/dev/null) || ver=""
+                ver=$(printf '%s' "${resp%$'\n'*}" \
+                      | $PYTHON -c 'import sys,json; print(json.load(sys.stdin).get("crate",{}).get("max_version","?"))' 2>/dev/null) || ver=""
             fi
             if [ -n "$ver" ] && [ "$ver" != "?" ]; then
                 echo "    $crate $ver"
@@ -256,7 +260,6 @@ if [ $RUN_CRATES -eq 1 ]; then
                 unreachable=$((unreachable+1))
             fi
         done
-        rm -f "$crate_json"
         if [ "$miss" -gt 0 ]; then
             note_fail "Phase 6: $miss of ${#crates_expected[@]} crates missing"
         elif [ "$unreachable" -gt 0 ]; then

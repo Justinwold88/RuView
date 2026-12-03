@@ -203,7 +203,7 @@ cargo build --release -p wifi-densepose-sensing-server
 ./target/release/sensing-server --source simulated
 ```
 
-The server listens on port 8080 by default. `curl http://localhost:8080/health` should report `"status":"ok"`, and http://localhost:8080 lists the API endpoints. `sensing-server --help` lists every flag, with the environment variable each one reads.
+The server listens on port 8080 by default. `curl http://localhost:8080/health` should report `"status":"ok"`, and http://localhost:8080 lists the API endpoints. `./target/release/sensing-server --help` lists every flag, with the environment variable each one reads.
 
 To build the whole workspace instead, run `cargo build --release` in `v2/`. The release profile uses LTO and a single codegen unit, so this takes a long time.
 

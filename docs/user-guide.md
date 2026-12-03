@@ -2976,17 +2976,24 @@ docker pull --platform linux/arm64 ruvnet/wifi-densepose:latest
 Make sure you're mapping the ports correctly:
 
 ```bash
-docker run -p 3000:3000 -p 3001:3001 ruvnet/wifi-densepose:latest
+export RUVIEW_API_TOKEN=$(openssl rand -hex 32)
+docker run -p 127.0.0.1:3000:3000 -p 127.0.0.1:3001:3001 -e RUVIEW_API_TOKEN ruvnet/wifi-densepose:latest
 ```
 
-The `-p 3000:3000` maps host port 3000 to container port 3000.
+The `-p 127.0.0.1:3000:3000` maps port 3000 on this machine to container port 3000. Without `RUVIEW_API_TOKEN` the container doesn't start at all (see the next entry).
+
+### Docker: exits with code 64, "refusing to start sensing-server"
+
+The image won't serve its API on `0.0.0.0` without a token (#864). Set one with `export RUVIEW_API_TOKEN=$(openssl rand -hex 32)` and pass it with `-e RUVIEW_API_TOKEN`.
+
+If you exported it and still get this message, check whether you run Docker with `sudo`. `sudo` starts `docker` with a clean environment, so `-e RUVIEW_API_TOKEN` (and `-e MQTT_PASSWORD`) pass empty values. Either pass the values explicitly, `-e RUVIEW_API_TOKEN="$RUVIEW_API_TOKEN"`, or add your user to the `docker` group ([Docker's post-install steps](https://docs.docker.com/engine/install/linux-postinstall/); the group grants root-level access to Docker) and drop `sudo`.
 
 ### Docker: No WebSocket data in UI
 
 Add the WebSocket port mapping:
 
 ```bash
-docker run -p 3000:3000 -p 3001:3001 ruvnet/wifi-densepose:latest
+docker run -p 127.0.0.1:3000:3000 -p 127.0.0.1:3001:3001 -e RUVIEW_API_TOKEN ruvnet/wifi-densepose:latest
 ```
 
 ### ESP32: "CSI not enabled in menuconfig"

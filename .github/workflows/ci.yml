@@ -488,9 +488,9 @@ jobs:
         curl -fsS http://127.0.0.1:3000/health >/dev/null
         for path in /api/v1/info /api/v1/sensing/latest; do
           code=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:3000$path")
-          test "$code" = 401 || { echo "::error::$path without a token: expected 401, got $code"; exit 1; }
+          test "$code" = 401 || { echo "::error::$path answered $code with no bearer header (expected 401)"; exit 1; }
           code=$(curl -s -o /dev/null -w '%{http_code}' -H 'Authorization: Bearer wrong' "http://127.0.0.1:3000$path")
-          test "$code" = 401 || { echo "::error::$path with a wrong token: expected 401, got $code"; exit 1; }
+          test "$code" = 401 || { echo "::error::$path answered $code to a wrong bearer value (expected 401)"; exit 1; }
           curl -fsS -H "Authorization: Bearer $token" "http://127.0.0.1:3000$path" >/dev/null
         done
         docker logs auth > auth.log 2>&1

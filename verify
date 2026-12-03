@@ -234,22 +234,35 @@ if [ $RUN_CRATES -eq 1 ]; then
                          "wifi-densepose-nn" "wifi-densepose-bfld" "wifi-densepose-vitals" \
                          "wifi-densepose-wifiscan" "wifi-densepose-train" \
                          "cog-ha-matter" "cog-person-count" "cog-pose-estimation" )
-        ok=0; miss=0
+        ok=0; miss=0; unreachable=0
+        crate_json="$(mktemp)"
         for crate in "${crates_expected[@]}"; do
-            ver=$(curl -sf "https://crates.io/api/v1/crates/$crate" 2>/dev/null \
-                  | $PYTHON -c 'import sys,json; print(json.load(sys.stdin).get("crate",{}).get("max_version","?"))' 2>/dev/null) || ver=""
+            # Only a 404 means the crate is missing. Any other failure (no
+            # network, a proxy, a rate limit) says nothing about crates.io.
+            code=$(curl -s -o "$crate_json" -w '%{http_code}' \
+                   "https://crates.io/api/v1/crates/$crate" 2>/dev/null) || code="000"
+            ver=""
+            if [ "$code" = "200" ]; then
+                ver=$($PYTHON -c 'import sys,json; print(json.load(open(sys.argv[1])).get("crate",{}).get("max_version","?"))' "$crate_json" 2>/dev/null) || ver=""
+            fi
             if [ -n "$ver" ] && [ "$ver" != "?" ]; then
                 echo "    $crate $ver"
                 ok=$((ok+1))
-            else
+            elif [ "$code" = "404" ]; then
                 echo -e "    ${YELLOW}miss${RESET} $crate"
                 miss=$((miss+1))
+            else
+                echo -e "    ${YELLOW}unreachable${RESET} $crate (HTTP $code)"
+                unreachable=$((unreachable+1))
             fi
         done
-        if [ "$miss" -eq 0 ]; then
-            note_pass "Phase 6: $ok/$ok crates on crates.io"
-        else
+        rm -f "$crate_json"
+        if [ "$miss" -gt 0 ]; then
             note_fail "Phase 6: $miss of ${#crates_expected[@]} crates missing"
+        elif [ "$unreachable" -gt 0 ]; then
+            note_skip "Phase 6: crates.io unreachable for $unreachable of ${#crates_expected[@]} crates (offline?)"
+        else
+            note_pass "Phase 6: $ok/$ok crates on crates.io"
         fi
     else
         note_skip "Phase 6: curl not available"

@@ -106,7 +106,7 @@ Same as `./verify` but calls the Python script directly, skipping the bash wrapp
 ### Run the API server
 
 ```bash
-uvicorn v1.src.api.main:app --host 0.0.0.0 --port 8000
+cd archive/v1 && uvicorn src.api.main:app --host 0.0.0.0 --port 8000
 ```
 
 The server exposes:
@@ -119,7 +119,7 @@ The server exposes:
 For development with auto-reload:
 
 ```bash
-uvicorn v1.src.api.main:app --host 0.0.0.0 --port 8000 --reload
+cd archive/v1 && uvicorn src.api.main:app --host 0.0.0.0 --port 8000 --reload
 ```
 
 ### Run with commodity WiFi (RSSI sensing -- no custom hardware)
@@ -173,16 +173,15 @@ v1/
 
 ## 3. Rust Pipeline (v2)
 
-A high-performance Rust port with ~810x speedup over the Python pipeline for the full signal processing chain.
+The Rust workspace in `v2/` is the active implementation: the sensing server, signal processing, hardware adapters and the rest. The project describes it as about 810x faster than the Python pipeline for the full signal processing chain (CLAIMED: no recorded run or machine).
 
 ### Prerequisites
 
-- Rust 1.70+ (install via [rustup](https://rustup.rs/))
-- cargo (included with Rust)
-- System dependencies for OpenBLAS (used by ndarray-linalg):
+- [rustup](https://rustup.rs/). The toolchain is pinned in `v2/rust-toolchain.toml`, and rustup installs that version the first time you run cargo in `v2/`.
+- A C toolchain and OpenSSL headers. Crates that use `ndarray-linalg` also need OpenBLAS and a Fortran compiler:
   ```bash
   # Ubuntu/Debian
-  sudo apt-get install build-essential gfortran libopenblas-dev pkg-config
+  sudo apt-get install build-essential pkg-config libssl-dev gfortran libopenblas-dev
 
   # openSUSE
   sudo zypper install gcc gcc-c++ make gcc-fortran openblas-devel pkg-config
@@ -190,24 +189,32 @@ A high-performance Rust port with ~810x speedup over the Python pipeline for the
   # macOS
   brew install openblas
   ```
+- The repository's git submodules. Several workspace crates live in them, so clone with:
+  ```bash
+  git clone --recurse-submodules https://github.com/ruvnet/RuView.git
+  ```
+  In a clone made without them, run `git submodule update --init --recursive`. Otherwise every cargo command stops with `failed to load manifest for workspace member`.
 
-### Build
+### Build and run the sensing server
 
 ```bash
 cd v2
-cargo build --release
+cargo build --release -p wifi-densepose-sensing-server
+./target/release/sensing-server --source simulated
 ```
 
-Release profile is configured with LTO, single codegen unit, and `-O3` for maximum performance.
+The server listens on port 8080 by default. `curl http://localhost:8080/health` should report `"status":"ok"`, and http://localhost:8080 lists the API endpoints. `sensing-server --help` lists every flag, with the environment variable each one reads.
+
+To build the whole workspace instead, run `cargo build --release` in `v2/`. The release profile uses LTO and a single codegen unit, so this takes a long time.
 
 ### Test
 
 ```bash
 cd v2
-cargo test --workspace
+cargo test --workspace --no-default-features
 ```
 
-Runs 107 tests across all workspace crates.
+While working on one crate, `cargo test -p <crate>` is much faster.
 
 ### Benchmark
 
@@ -216,7 +223,7 @@ cd v2
 cargo bench --package wifi-densepose-signal
 ```
 
-Expected throughput:
+Expected throughput (CLAIMED: no recorded run or machine):
 | Operation | Latency | Throughput |
 |-----------|---------|------------|
 | CSI Preprocessing (4x64) | ~5.19 us | 49-66 Melem/s |
@@ -225,18 +232,17 @@ Expected throughput:
 | Motion Detection | ~186 ns | -- |
 | Full Pipeline | ~18.47 us | ~54,000 fps |
 
-### Workspace crates
+### Main workspace crates
 
-The Rust workspace contains 10 crates under `crates/`:
+The workspace has many crates under `crates/`; these are the main ones:
 
 | Crate | Description |
 |-------|-------------|
+| `wifi-densepose-sensing-server` | The sensing server: Axum HTTP/WebSocket API, UI, MQTT and Matter bridges |
 | `wifi-densepose-core` | Core types, traits, and domain models |
 | `wifi-densepose-signal` | Signal processing (FFT, phase unwrapping, Doppler, correlation) |
+| `wifi-densepose-vitals` | Breathing and heart-rate estimation |
 | `wifi-densepose-nn` | Neural network inference (ONNX Runtime, candle, tch) |
-| `wifi-densepose-api` | Axum-based HTTP/WebSocket API server |
-| `wifi-densepose-db` | Database layer (SQLx, PostgreSQL, SQLite, Redis) |
-| `wifi-densepose-config` | Configuration loading (env vars, YAML, TOML) |
 | `wifi-densepose-hardware` | Hardware adapters (ESP32, Intel 5300, Atheros, UDP, PCAP) |
 | `wifi-densepose-wasm` | WebAssembly bindings for browser deployment |
 | `wifi-densepose-cli` | Command-line interface |
@@ -248,8 +254,8 @@ Build individual crates:
 # Signal processing only
 cargo build --release --package wifi-densepose-signal
 
-# API server
-cargo build --release --package wifi-densepose-api
+# Sensing server
+cargo build --release --package wifi-densepose-sensing-server
 
 # Disaster response module
 cargo build --release --package wifi-densepose-mat
@@ -614,19 +620,20 @@ docker stack deploy -c docker-compose.prod.yml wifi-densepose
 # 1. Install Python dependencies
 pip install -r requirements.txt
 
-# 2. Set environment variables (copy from example.env)
-cp example.env .env
-# Edit .env with your settings
+# 2. Set environment variables (copy from example.env). The archived
+#    Python API reads .env from the directory it runs in, archive/v1.
+cp example.env archive/v1/.env
+# Edit archive/v1/.env with your settings
 
 # 3. Run with uvicorn (production)
-uvicorn v1.src.api.main:app \
+cd archive/v1 && uvicorn src.api.main:app \
   --host 0.0.0.0 \
   --port 8000 \
   --workers 4
 
-# Or run the Rust API server
+# Or run the Rust sensing server
 cd v2
-cargo run --release --package wifi-densepose-api
+cargo run --release -p wifi-densepose-sensing-server -- --source simulated
 ```
 
 ### Development (local with hot-reload)
@@ -642,7 +649,7 @@ source venv/bin/activate
 pip install -r requirements.txt
 
 # Run with auto-reload
-uvicorn v1.src.api.main:app --host 0.0.0.0 --port 8000 --reload
+cd archive/v1 && uvicorn src.api.main:app --host 0.0.0.0 --port 8000 --reload
 
 # Run verification in another terminal
 ./verify --verbose
@@ -675,7 +682,7 @@ Both (visualization + API):
 
 ```bash
 # Terminal 1: Start API server
-uvicorn v1.src.api.main:app --host 0.0.0.0 --port 8000 --reload
+cd archive/v1 && uvicorn src.api.main:app --host 0.0.0.0 --port 8000 --reload
 
 # Terminal 2: Serve visualization
 python3 -m http.server 3000 --directory ui

@@ -1932,7 +1932,8 @@ mod tests {
         bytes.extend_from_slice(&0u32.to_le_bytes()); // sigfigs
         bytes.extend_from_slice(&65535u32.to_le_bytes()); // snaplen
         bytes.extend_from_slice(&1u32.to_le_bytes()); // network
-                                                      // record header
+
+        // record header
         bytes.extend_from_slice(&0u32.to_le_bytes()); // ts_sec
         bytes.extend_from_slice(&0u32.to_le_bytes()); // ts_usec
         bytes.extend_from_slice(&(payload.len() as u32).to_le_bytes()); // incl_len

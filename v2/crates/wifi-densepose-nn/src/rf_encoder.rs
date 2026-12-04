@@ -543,7 +543,8 @@ mod tests {
         let a = emb(0.0);
         let p = emb(0.1); // close
         let n = emb(5.0); // far
-                          // d(a,p) << d(a,n) → loss should be 0 with a modest margin.
+
+        // d(a,p) << d(a,n) → loss should be 0 with a modest margin.
         assert_eq!(triplet_loss(&a, &p, &n, 0.5), 0.0);
         // Swap: positive far, negative close → positive loss.
         assert!(triplet_loss(&a, &n, &p, 0.5) > 0.0);

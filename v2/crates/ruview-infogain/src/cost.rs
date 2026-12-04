@@ -110,8 +110,9 @@ impl CostPolicy {
     /// [`Cost::is_well_formed`] triple.
     #[must_use]
     pub fn scalar_cost(&self, cost: &Cost) -> f64 {
-        let weighted =
-            self.w_compute * cost.compute + self.w_energy * cost.energy + self.w_bandwidth * cost.bandwidth;
+        let weighted = self.w_compute * cost.compute
+            + self.w_energy * cost.energy
+            + self.w_bandwidth * cost.bandwidth;
         weighted.max(MIN_WEIGHTED_COST)
     }
 }

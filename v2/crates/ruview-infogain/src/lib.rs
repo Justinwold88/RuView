@@ -91,7 +91,7 @@ mod scheduler;
 pub use candidate::{ExpectedReduction, SensorAction};
 pub use cost::{Cost, CostPolicy};
 pub use scheduler::{
-    Budget, DeferReason, DeferredAction, ScheduledAction, SchedulePlan, Scheduler, SchedulerConfig,
+    Budget, DeferReason, DeferredAction, SchedulePlan, ScheduledAction, Scheduler, SchedulerConfig,
     SelectReason, UnknownPolicy,
 };
 
@@ -138,7 +138,7 @@ mod tests {
     #[test]
     fn high_cost_low_gain_deferred_under_budget() {
         let candidates = vec![
-            known("cheap-informative", 0.9, 1.0),  // density 0.30
+            known("cheap-informative", 0.9, 1.0),    // density 0.30
             known("costly-uninformative", 0.1, 5.0), // density ~0.0067
         ];
         // Budget fits the cheap action but not both.
@@ -194,8 +194,16 @@ mod tests {
 
         // Cost tie-break wins over id: cheaper same-density action ranks first.
         let mixed = vec![
-            action("expensive", ExpectedReduction::known(1.0), Cost::new(2.0, 2.0, 2.0)), // 1/6
-            action("cheap", ExpectedReduction::known(0.5), Cost::new(1.0, 1.0, 1.0)),      // 0.5/3 = 1/6
+            action(
+                "expensive",
+                ExpectedReduction::known(1.0),
+                Cost::new(2.0, 2.0, 2.0),
+            ), // 1/6
+            action(
+                "cheap",
+                ExpectedReduction::known(0.5),
+                Cost::new(1.0, 1.0, 1.0),
+            ), // 0.5/3 = 1/6
         ];
         let pm = plan(&mixed, Budget::new(99.0, 99.0, 99.0));
         let order: Vec<&str> = pm.selected.iter().map(|a| a.sensor.as_str()).collect();
@@ -207,7 +215,11 @@ mod tests {
     #[test]
     fn unknown_value_defer_policy_defers_explicitly() {
         let candidates = vec![
-            action("unknown", ExpectedReduction::Unknown, Cost::new(1.0, 1.0, 1.0)),
+            action(
+                "unknown",
+                ExpectedReduction::Unknown,
+                Cost::new(1.0, 1.0, 1.0),
+            ),
             known("known", 0.5, 1.0),
         ];
         let p = plan(&candidates, Budget::new(99.0, 99.0, 99.0));
@@ -227,7 +239,11 @@ mod tests {
             sampling_floor: None,
         };
         let candidates = vec![
-            action("unknown", ExpectedReduction::Unknown, Cost::new(1.0, 1.0, 1.0)),
+            action(
+                "unknown",
+                ExpectedReduction::Unknown,
+                Cost::new(1.0, 1.0, 1.0),
+            ),
             known("weak", 0.1, 1.0),
         ];
         let p = Scheduler::new(config).plan(&candidates, &Budget::new(1.0, 1.0, 1.0));
@@ -264,7 +280,10 @@ mod tests {
         // Floor is best-effort under a hard budget: it cannot fit → deferred.
         let tight = Scheduler::new(config).plan(&candidates, &Budget::new(0.0, 0.0, 0.0));
         assert!(tight.selected.is_empty());
-        assert!(tight.deferred.iter().all(|d| d.reason == DeferReason::Budget));
+        assert!(tight
+            .deferred
+            .iter()
+            .all(|d| d.reason == DeferReason::Budget));
     }
 
     // Empty candidate set → empty plan, nothing spent, no panic.
@@ -284,18 +303,36 @@ mod tests {
     #[test]
     fn malformed_input_never_panics() {
         // Non-finite reduction → Unknown.
-        assert_eq!(ExpectedReduction::known(f64::NAN), ExpectedReduction::Unknown);
+        assert_eq!(
+            ExpectedReduction::known(f64::NAN),
+            ExpectedReduction::Unknown
+        );
         assert_eq!(
             ExpectedReduction::known(f64::INFINITY),
             ExpectedReduction::Unknown
         );
         // Negative reduction clamps to zero.
-        assert_eq!(ExpectedReduction::known(-3.0), ExpectedReduction::Known(0.0));
+        assert_eq!(
+            ExpectedReduction::known(-3.0),
+            ExpectedReduction::Known(0.0)
+        );
 
         let candidates = vec![
-            action("nan-cost", ExpectedReduction::known(0.9), Cost::new(f64::NAN, 1.0, 1.0)),
-            action("neg-cost", ExpectedReduction::known(0.9), Cost::new(-1.0, 1.0, 1.0)),
-            action("inf-cost", ExpectedReduction::known(0.9), Cost::new(f64::INFINITY, 1.0, 1.0)),
+            action(
+                "nan-cost",
+                ExpectedReduction::known(0.9),
+                Cost::new(f64::NAN, 1.0, 1.0),
+            ),
+            action(
+                "neg-cost",
+                ExpectedReduction::known(0.9),
+                Cost::new(-1.0, 1.0, 1.0),
+            ),
+            action(
+                "inf-cost",
+                ExpectedReduction::known(0.9),
+                Cost::new(f64::INFINITY, 1.0, 1.0),
+            ),
             known("good", 0.9, 1.0),
         ];
         let p = plan(&candidates, Budget::new(99.0, 99.0, 99.0));
@@ -341,8 +378,16 @@ mod tests {
     #[test]
     fn cost_policy_weighting_changes_ranking() {
         // "a" is cheap on compute but expensive on energy; "b" the reverse.
-        let a = action("a", ExpectedReduction::known(1.0), Cost::new(1.0, 10.0, 1.0));
-        let b = action("b", ExpectedReduction::known(1.0), Cost::new(10.0, 1.0, 1.0));
+        let a = action(
+            "a",
+            ExpectedReduction::known(1.0),
+            Cost::new(1.0, 10.0, 1.0),
+        );
+        let b = action(
+            "b",
+            ExpectedReduction::known(1.0),
+            Cost::new(10.0, 1.0, 1.0),
+        );
         let candidates = vec![a, b];
 
         // Energy-heavy policy (battery node): "a" is costlier → "b" ranks first.
@@ -374,7 +419,10 @@ mod tests {
         ];
         let budget = Budget::new(3.0, 3.0, 3.0);
         let sched = Scheduler::new(SchedulerConfig::default());
-        assert_eq!(sched.plan(&candidates, &budget), sched.plan(&candidates, &budget));
+        assert_eq!(
+            sched.plan(&candidates, &budget),
+            sched.plan(&candidates, &budget)
+        );
     }
 
     // The whole plan round-trips losslessly through serde (canonical output).

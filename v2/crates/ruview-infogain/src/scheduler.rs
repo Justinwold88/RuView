@@ -279,8 +279,7 @@ impl Scheduler {
                 .is_some_and(|n| action.cycles_since_sampled >= n);
 
             // Determine the value density and the "ordinary" (non-floor) reason.
-            let (density, reported, ordinary_reason, defer_reason) =
-                self.classify(action);
+            let (density, reported, ordinary_reason, defer_reason) = self.classify(action);
 
             if floor_forced {
                 // Force-included regardless of value; report the floor reason
@@ -358,7 +357,12 @@ impl Scheduler {
         match action.expected_reduction {
             ExpectedReduction::Known(v) if v > 0.0 => {
                 let density = v / self.config.policy.scalar_cost(&action.cost);
-                (density, Some(density), Some(SelectReason::Value), DeferReason::NoGain)
+                (
+                    density,
+                    Some(density),
+                    Some(SelectReason::Value),
+                    DeferReason::NoGain,
+                )
             }
             ExpectedReduction::Known(_) => {
                 // Known zero reduction: no modelled information to gain.
@@ -374,7 +378,12 @@ impl Scheduler {
                     let density = pv / self.config.policy.scalar_cost(&action.cost);
                     // Reported density stays None: an unknown reduction has no
                     // honest value figure even when probed.
-                    (density, None, Some(SelectReason::Probe), DeferReason::UnknownDeferred)
+                    (
+                        density,
+                        None,
+                        Some(SelectReason::Probe),
+                        DeferReason::UnknownDeferred,
+                    )
                 }
                 UnknownPolicy::Defer => (0.0, None, None, DeferReason::UnknownDeferred),
             },

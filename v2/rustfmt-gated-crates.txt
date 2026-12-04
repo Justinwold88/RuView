@@ -5,6 +5,7 @@
 # own (`cargo fmt -p <crate>`), then add it here. Vendored dependency patches
 # under vendor/security are byte-for-byte upstream and stay off this list.
 cog-person-count
+cog-pose-estimation
 homecore
 homecore-api
 homecore-migrate
@@ -19,7 +20,9 @@ ruview-cognitum-spaces
 ruview-counterfactual
 ruview-evidence
 ruview-fann-head
+ruview-fusion
 ruview-hal
+ruview-infogain
 ruview-kernel
 ruview-memory
 ruview-offaxis
@@ -33,10 +36,12 @@ ruview-track
 ruview-twin
 ruview-witness
 wifi-densepose-aether
+wifi-densepose-core
 wifi-densepose-desktop
 wifi-densepose-mtk-bridge
 wifi-densepose-physics
 wifi-densepose-pointcloud
 wifi-densepose-privshield
+wifi-densepose-rufield
 wifi-densepose-wasm
 wifi-densepose-wifiscan

@@ -107,8 +107,8 @@
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
 
-pub mod estimate;
 mod engine;
+pub mod estimate;
 mod observation;
 mod world;
 
@@ -138,7 +138,13 @@ mod tests {
     }
 
     /// A synthetic, non-degraded HAL observation in the given space.
-    fn hal(id: &str, sensor: &str, modality: Modality, space: &str, ev: EvidenceLevel) -> HalObservation {
+    fn hal(
+        id: &str,
+        sensor: &str,
+        modality: Modality,
+        space: &str,
+        ev: EvidenceLevel,
+    ) -> HalObservation {
         HalObservation {
             modality,
             uncertainty: Uncertainty::known(0.9),
@@ -202,7 +208,11 @@ mod tests {
             ),
         ]);
 
-        assert_eq!(world.zones.len(), 1, "one world state, one zone — not two feeds");
+        assert_eq!(
+            world.zones.len(),
+            1,
+            "one world state, one zone — not two feeds"
+        );
         let zone = world.zone(&container(KITCHEN)).unwrap();
         assert!(!zone.is_unknown());
         // Inverse-variance of two equal variances: 1/(1/0.04 + 1/0.04) = 0.02.
@@ -237,7 +247,10 @@ mod tests {
         assert!(!zone.is_unknown());
         // The uncertain source pulls the fused value only slightly off 0.9.
         let p = est_probability(&zone.presence);
-        assert!((p - 0.9).abs() < 0.02, "fused {p} should stay near the precise 0.9");
+        assert!(
+            (p - 0.9).abs() < 0.02,
+            "fused {p} should stay near the precise 0.9"
+        );
 
         // The precise source carries almost all the weight.
         let precise = zone
@@ -275,7 +288,10 @@ mod tests {
         ]);
 
         let zone = world.zone(&container(KITCHEN)).unwrap();
-        assert!(zone.is_unknown(), "conflict must not collapse to a confident average");
+        assert!(
+            zone.is_unknown(),
+            "conflict must not collapse to a confident average"
+        );
         match zone.presence {
             Presence::Unknown {
                 reason: UnknownReason::IrreconcilableConflict { reduced_chi_square },
@@ -317,19 +333,35 @@ mod tests {
         let engine = FusionEngine::default();
         let world = engine.fuse(&[
             PresenceObservation::estimated(
-                hal("wifi-obs", "csi-1", Modality::Csi, KITCHEN, EvidenceLevel::L2),
+                hal(
+                    "wifi-obs",
+                    "csi-1",
+                    Modality::Csi,
+                    KITCHEN,
+                    EvidenceLevel::L2,
+                ),
                 0.80,
                 0.05,
             ),
             PresenceObservation::estimated(
-                hal("mm-obs", "mm-1", Modality::Mmwave, KITCHEN, EvidenceLevel::L3),
+                hal(
+                    "mm-obs",
+                    "mm-1",
+                    Modality::Mmwave,
+                    KITCHEN,
+                    EvidenceLevel::L3,
+                ),
                 0.82,
                 0.05,
             ),
         ]);
 
         let zone = world.zone(&container(KITCHEN)).unwrap();
-        let ids: Vec<&str> = zone.contributions.iter().map(|c| c.observation.as_str()).collect();
+        let ids: Vec<&str> = zone
+            .contributions
+            .iter()
+            .map(|c| c.observation.as_str())
+            .collect();
         assert!(ids.contains(&"wifi-obs"));
         assert!(ids.contains(&"mm-obs"));
         let modalities: Vec<&Modality> = zone.contributions.iter().map(|c| &c.modality).collect();
@@ -373,7 +405,13 @@ mod tests {
     fn explicit_unknown_claim_abstains() {
         let engine = FusionEngine::default();
         let world = engine.fuse(&[
-            PresenceObservation::unknown(hal("abstain", "ble-1", Modality::Ble, KITCHEN, EvidenceLevel::L1)),
+            PresenceObservation::unknown(hal(
+                "abstain",
+                "ble-1",
+                Modality::Ble,
+                KITCHEN,
+                EvidenceLevel::L1,
+            )),
             PresenceObservation::estimated(
                 hal("real", "csi-1", Modality::Csi, KITCHEN, EvidenceLevel::L2),
                 0.75,
@@ -407,8 +445,14 @@ mod tests {
         ]);
 
         assert_eq!(world.zones.len(), 2);
-        assert!(approx(est_probability(&world.zone(&container("kitchen")).unwrap().presence), 0.9));
-        assert!(approx(est_probability(&world.zone(&container("bedroom")).unwrap().presence), 0.1));
+        assert!(approx(
+            est_probability(&world.zone(&container("kitchen")).unwrap().presence),
+            0.9
+        ));
+        assert!(approx(
+            est_probability(&world.zone(&container("bedroom")).unwrap().presence),
+            0.1
+        ));
     }
 
     // Determinism: identical inputs (in any order) fuse to the identical world
@@ -446,11 +490,7 @@ mod tests {
                 0.9,
                 0.04,
             ),
-            PresenceObservation::estimated(
-                degraded_hal("o2", "csi-2", KITCHEN),
-                0.0,
-                0.0,
-            ),
+            PresenceObservation::estimated(degraded_hal("o2", "csi-2", KITCHEN), 0.0, 0.0),
         ]);
         let json = serde_json::to_string(&world).unwrap();
         let back: WorldState = serde_json::from_str(&json).unwrap();

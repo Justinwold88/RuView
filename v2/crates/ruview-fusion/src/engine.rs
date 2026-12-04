@@ -148,7 +148,8 @@ impl FusionEngine {
                 weight_by_idx.insert(*i, e.precision() / precision_sum);
             }
 
-            let presence = if combined.reduced_chi_square > self.config.conflict_reduced_chi_square {
+            let presence = if combined.reduced_chi_square > self.config.conflict_reduced_chi_square
+            {
                 // Sources disagree beyond their stated uncertainty: refuse to
                 // emit a confident average of irreconcilable evidence.
                 Presence::Unknown {

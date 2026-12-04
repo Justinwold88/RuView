@@ -84,7 +84,11 @@ impl PoseOutput {
         let confidence = Probability::new(self.confidence.clamp(0.0, 1.0)).ok()?;
         let joints = core::array::from_fn(|index| JointObservation {
             kind: Coco17Joint::ALL[index],
-            position_m: [self.keypoints[index * 2], self.keypoints[index * 2 + 1], 0.0],
+            position_m: [
+                self.keypoints[index * 2],
+                self.keypoints[index * 2 + 1],
+                0.0,
+            ],
             // Zero only means no covariance estimate is supplied. The explicit
             // `uncertainty_calibrated=false` gate prevents correction.
             covariance_m2: SymmetricCovariance3 {
@@ -164,7 +168,11 @@ impl PoseLora {
     }
 
     /// `y + (x · A) · B` when an adapter for this layer is present, else `y` unchanged.
-    fn apply(slot: &Option<(Tensor, Tensor)>, x: &Tensor, y: Tensor) -> candle_core::Result<Tensor> {
+    fn apply(
+        slot: &Option<(Tensor, Tensor)>,
+        x: &Tensor,
+        y: Tensor,
+    ) -> candle_core::Result<Tensor> {
         match slot {
             Some((a, b)) => y + x.matmul(a)?.matmul(b)?,
             None => Ok(y),

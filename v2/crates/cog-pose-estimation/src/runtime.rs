@@ -51,15 +51,15 @@ pub async fn run_loop(
                                     .try_into()
                                     .unwrap_or(u64::MAX),
                             );
-                            if let Some(observation) = out.to_image_observation(
-                                ImageObservationContext {
+                            if let Some(observation) =
+                                out.to_image_observation(ImageObservationContext {
                                     timestamp_ns,
                                     sensor_epoch,
                                     sequence: tick,
                                     model_id: model_id.clone(),
                                     model_artifact_hash,
-                                },
-                            ) {
+                                })
+                            {
                                 emit_event(&Event::pose_frame(tick, 1, persons, &observation));
                             }
                         }

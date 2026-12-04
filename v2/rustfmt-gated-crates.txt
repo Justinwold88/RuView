@@ -4,6 +4,7 @@
 # A crate joins when it is fully formatted: format it in a pull request of its
 # own (`cargo fmt -p <crate>`), then add it here. Vendored dependency patches
 # under vendor/security are byte-for-byte upstream and stay off this list.
+cog-ha-matter
 cog-person-count
 cog-pose-estimation
 homecore
@@ -27,6 +28,7 @@ ruview-kernel
 ruview-memory
 ruview-offaxis
 ruview-ontology
+ruview-ood
 ruview-policy
 ruview-scorecard
 ruview-spatial-evidence
@@ -36,9 +38,12 @@ ruview-track
 ruview-twin
 ruview-witness
 wifi-densepose-aether
+wifi-densepose-calibration
 wifi-densepose-core
 wifi-densepose-desktop
+wifi-densepose-mat
 wifi-densepose-mtk-bridge
+wifi-densepose-nn
 wifi-densepose-physics
 wifi-densepose-pointcloud
 wifi-densepose-privshield

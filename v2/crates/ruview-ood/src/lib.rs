@@ -126,7 +126,12 @@ mod tests {
 
     #[test]
     fn known_within_envelope() {
-        let state = DomainState::classify(dist(0.02), envelope(), good_quality(), CalibrationCompat::Valid);
+        let state = DomainState::classify(
+            dist(0.02),
+            envelope(),
+            good_quality(),
+            CalibrationCompat::Valid,
+        );
         assert_eq!(state, DomainState::Known);
         assert!(state.is_known());
         assert_eq!(state.cause(), None);
@@ -135,15 +140,28 @@ mod tests {
     #[test]
     fn degraded_at_inner_threshold_crossing() {
         // inner = 0.15 * 0.6 = 0.09; just above it, still within the outer 0.15.
-        let state = DomainState::classify(dist(0.10), envelope(), good_quality(), CalibrationCompat::Valid);
+        let state = DomainState::classify(
+            dist(0.10),
+            envelope(),
+            good_quality(),
+            CalibrationCompat::Valid,
+        );
         assert_eq!(state, DomainState::Degraded(DomainCause::ModerateDrift));
         assert!(state.is_degraded());
     }
 
     #[test]
     fn unknown_past_outer_threshold() {
-        let state = DomainState::classify(dist(0.20), envelope(), good_quality(), CalibrationCompat::Valid);
-        assert_eq!(state, DomainState::Unknown(DomainCause::DriftBeyondEnvelope));
+        let state = DomainState::classify(
+            dist(0.20),
+            envelope(),
+            good_quality(),
+            CalibrationCompat::Valid,
+        );
+        assert_eq!(
+            state,
+            DomainState::Unknown(DomainCause::DriftBeyondEnvelope)
+        );
         assert!(state.is_unknown());
     }
 
@@ -158,20 +176,38 @@ mod tests {
     fn unknown_stale_and_mismatched_certificates() {
         for (compat, cause) in [
             (CalibrationCompat::Expired, DomainCause::CertificateExpired),
-            (CalibrationCompat::Tampered, DomainCause::CertificateTampered),
-            (CalibrationCompat::DeviceMismatch, DomainCause::DeviceMismatch),
+            (
+                CalibrationCompat::Tampered,
+                DomainCause::CertificateTampered,
+            ),
+            (
+                CalibrationCompat::DeviceMismatch,
+                DomainCause::DeviceMismatch,
+            ),
             (CalibrationCompat::SpaceMismatch, DomainCause::SpaceMismatch),
-            (CalibrationCompat::DriftedBeyondEnvelope, DomainCause::DriftBeyondEnvelope),
+            (
+                CalibrationCompat::DriftedBeyondEnvelope,
+                DomainCause::DriftBeyondEnvelope,
+            ),
         ] {
             let state = DomainState::classify(dist(0.0), envelope(), good_quality(), compat);
-            assert_eq!(state, DomainState::Unknown(cause), "compat {compat:?} → UNKNOWN");
+            assert_eq!(
+                state,
+                DomainState::Unknown(cause),
+                "compat {compat:?} → UNKNOWN"
+            );
         }
     }
 
     #[test]
     fn certificate_check_precedes_drift_in_staleness_guard() {
         // Absent certificate wins over an otherwise-in-envelope distance.
-        let state = DomainState::classify(dist(0.01), envelope(), good_quality(), CalibrationCompat::Absent);
+        let state = DomainState::classify(
+            dist(0.01),
+            envelope(),
+            good_quality(),
+            CalibrationCompat::Absent,
+        );
         assert_eq!(state, DomainState::Unknown(DomainCause::NoCertificate));
     }
 
@@ -215,7 +251,12 @@ mod tests {
         // A value between the two lines is DEGRADED, not KNOWN and not UNKNOWN.
         let mid = 0.5 * (inner + outer);
         assert_eq!(
-            DomainState::classify(dist(mid), envelope(), good_quality(), CalibrationCompat::Valid),
+            DomainState::classify(
+                dist(mid),
+                envelope(),
+                good_quality(),
+                CalibrationCompat::Valid
+            ),
             DomainState::Degraded(DomainCause::ModerateDrift)
         );
     }
@@ -252,7 +293,10 @@ mod tests {
         assert!(out.state.is_degraded());
         // DEGRADED still returns the class, but flagged + recalibration recommended.
         assert_eq!(out.class, Some("sitting"));
-        assert!(!out.is_confident(), "a degraded class is not a confident class");
+        assert!(
+            !out.is_confident(),
+            "a degraded class is not a confident class"
+        );
         let rec = out.recalibration.expect("degraded requests recalibration");
         assert_eq!(rec.urgency, RecalibrationUrgency::Recommended);
         assert_eq!(rec.reason, DomainCause::ModerateDrift);
@@ -263,7 +307,7 @@ mod tests {
         let gate = InferenceGate::default();
         let out = gate.evaluate(
             Inference::new("lying_down", 0.99, 0.05), // model is very "confident"
-            dist(0.30), // past the outer envelope
+            dist(0.30),                               // past the outer envelope
             envelope(),
             good_quality(),
             CalibrationCompat::Valid,
@@ -302,7 +346,10 @@ mod tests {
             good_quality(),
             CalibrationCompat::Valid,
         );
-        assert_eq!(out.state, DomainState::Degraded(DomainCause::ElevatedUncertainty));
+        assert_eq!(
+            out.state,
+            DomainState::Degraded(DomainCause::ElevatedUncertainty)
+        );
         assert_eq!(out.class, Some("standing")); // degraded keeps the flagged class
         assert!(out.recalibration.is_some());
     }
@@ -360,10 +407,18 @@ mod tests {
 
     #[test]
     fn classification_is_deterministic() {
-        let inputs = (dist(0.10), envelope(), good_quality(), CalibrationCompat::Valid);
+        let inputs = (
+            dist(0.10),
+            envelope(),
+            good_quality(),
+            CalibrationCompat::Valid,
+        );
         let first = DomainState::classify(inputs.0, inputs.1, inputs.2, inputs.3);
         for _ in 0..1000 {
-            assert_eq!(DomainState::classify(inputs.0, inputs.1, inputs.2, inputs.3), first);
+            assert_eq!(
+                DomainState::classify(inputs.0, inputs.1, inputs.2, inputs.3),
+                first
+            );
         }
     }
 
@@ -403,8 +458,16 @@ mod tests {
     #[test]
     fn malformed_runtime_input_yields_unknown_not_panic() {
         // A non-finite live distance is treated as maximal drift → UNKNOWN.
-        let state = DomainState::classify(dist(f32::NAN), envelope(), good_quality(), CalibrationCompat::Valid);
-        assert_eq!(state, DomainState::Unknown(DomainCause::DriftBeyondEnvelope));
+        let state = DomainState::classify(
+            dist(f32::NAN),
+            envelope(),
+            good_quality(),
+            CalibrationCompat::Valid,
+        );
+        assert_eq!(
+            state,
+            DomainState::Unknown(DomainCause::DriftBeyondEnvelope)
+        );
 
         // A hostile model uncertainty (NaN) is sanitized (→ worst), never panics.
         let gate = InferenceGate::default();
@@ -519,8 +582,14 @@ mod tests {
             good_quality(),
             compat,
         );
-        assert_eq!(out.state, DomainState::Unknown(DomainCause::CertificateExpired));
-        assert_eq!(out.class, None, "no confident class from a stale certificate");
+        assert_eq!(
+            out.state,
+            DomainState::Unknown(DomainCause::CertificateExpired)
+        );
+        assert_eq!(
+            out.class, None,
+            "no confident class from a stale certificate"
+        );
     }
 
     #[test]

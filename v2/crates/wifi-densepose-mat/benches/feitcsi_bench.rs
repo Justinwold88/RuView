@@ -51,7 +51,8 @@ fn bench_stream(c: &mut Criterion) {
     group.throughput(Throughput::Bytes(capture.len() as u64));
     group.bench_function("he160_1992sc_x16_records", |b| {
         b.iter(|| {
-            let mut reader = FeitCsiStreamReader::new(std::io::Cursor::new(black_box(&capture[..])));
+            let mut reader =
+                FeitCsiStreamReader::new(std::io::Cursor::new(black_box(&capture[..])));
             let mut records = 0u64;
             while let Some(rec) = reader.read_next().expect("valid synthetic capture") {
                 black_box(rec.csi.len());

@@ -1,7 +1,7 @@
 # Dependency compatibility patch
 
-Source: crates.io `wasmtime-internal-cache` 36.0.23.
-Published archive SHA-256: `e2ee46189f2ad877221274cb0c8b82cefb21ee17261ecb6c0692506e7bdd5b97` (verified against the crates.io index checksum in `Cargo.lock`).
+Source: crates.io `wasmtime-internal-cache` 36.0.24.
+Published archive SHA-256: `42b07ff99a0f031b093f3c5932f23054d3b530d84afbcca8fa51d227a9035580` (verified against the crates.io index checksum in `Cargo.lock`).
 
 Executable source, tests, fixtures and licenses are byte-for-byte upstream.
 Only the normalized Cargo.toml dependency requirement changes:
@@ -17,3 +17,10 @@ History: moved from 36.0.20 on 2026-11-20 so that Wasmtime could take the
 RUSTSEC-2026-0571 are fixed from 36.0.21). The executable source, tests and
 license are byte-identical between 36.0.20 and 36.0.23; only the version line
 of the manifest differs from the previous copy.
+
+Moved from 36.0.23 on 2026-12-04 so that Wasmtime could take the 36.0.24
+patch release, which fixes the nine Wasmtime advisories published that day
+(RUSTSEC-2026-0633/0634/0637/0638/0639/0640/0642/0646/0648). The executable source,
+tests and license are byte-identical between 36.0.23 and 36.0.24 (checked
+with `diff -r` against the downloaded archive); only the version line of
+the manifest differs from the previous copy.

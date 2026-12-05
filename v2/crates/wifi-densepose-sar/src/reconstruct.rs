@@ -46,7 +46,13 @@ impl VoxelGrid {
     /// Construct a grid.
     pub fn new(origin: Point3, spacing: f64, nx: usize, ny: usize, nz: usize) -> Self {
         assert!(spacing > 0.0, "voxel spacing must be positive");
-        Self { origin, spacing, nx, ny, nz }
+        Self {
+            origin,
+            spacing,
+            nx,
+            ny,
+            nz,
+        }
     }
 
     /// Total voxel count.
@@ -119,8 +125,15 @@ pub fn backproject(
     sweep: &FrequencySweep,
     grid: &VoxelGrid,
 ) -> ReflectivityImage {
-    assert_eq!(poses.len(), measurement.n_poses, "pose count must match measurement");
-    assert_eq!(sweep.n_steps, measurement.n_freqs, "frequency count must match measurement");
+    assert_eq!(
+        poses.len(),
+        measurement.n_poses,
+        "pose count must match measurement"
+    );
+    assert_eq!(
+        sweep.n_steps, measurement.n_freqs,
+        "frequency count must match measurement"
+    );
 
     let n = grid.len();
 
@@ -133,7 +146,10 @@ pub fn backproject(
         })
         .collect();
 
-    ReflectivityImage { grid: *grid, magnitude }
+    ReflectivityImage {
+        grid: *grid,
+        magnitude,
+    }
 }
 
 /// Evaluate the coherent backprojection sum at a single world-space
@@ -149,9 +165,21 @@ pub fn backproject(
 /// implementation below relies on it (see the comment inside the pose
 /// loop). Passing an arbitrary non-uniform frequency list is not possible
 /// through this signature.
-pub fn focus_at_point(measurement: &Measurement, poses: &[AntennaPose], sweep: &FrequencySweep, point: &Point3) -> f64 {
-    assert_eq!(poses.len(), measurement.n_poses, "pose count must match measurement");
-    assert_eq!(sweep.n_steps, measurement.n_freqs, "frequency count must match measurement");
+pub fn focus_at_point(
+    measurement: &Measurement,
+    poses: &[AntennaPose],
+    sweep: &FrequencySweep,
+    point: &Point3,
+) -> f64 {
+    assert_eq!(
+        poses.len(),
+        measurement.n_poses,
+        "pose count must match measurement"
+    );
+    assert_eq!(
+        sweep.n_steps, measurement.n_freqs,
+        "frequency count must match measurement"
+    );
 
     let n_terms = (measurement.n_poses * measurement.n_freqs) as f64;
     let k = sweep.n_steps;
@@ -164,7 +192,11 @@ pub fn focus_at_point(measurement: &Measurement, poses: &[AntennaPose], sweep: &
     // the direct per-frequency computation (independently reimplemented,
     // not reusing this code) in
     // `backprojection_incremental_rotation_matches_direct_per_frequency_computation`.
-    let delta_f = if k > 1 { (sweep.stop_hz - sweep.start_hz) / (k - 1) as f64 } else { 0.0 };
+    let delta_f = if k > 1 {
+        (sweep.stop_hz - sweep.start_hz) / (k - 1) as f64
+    } else {
+        0.0
+    };
 
     let mut acc = Complex64::new(0.0, 0.0);
     for (m, pose) in poses.iter().enumerate() {
@@ -258,7 +290,8 @@ mod tests {
             let gain_compensation = r * r;
             for (kf, &f) in freqs.iter().enumerate() {
                 let phase = 4.0 * PI * f * r / SPEED_OF_LIGHT_M_PER_S;
-                acc += measurement.get(m, kf) * gain_compensation * Complex64::from_polar(1.0, phase);
+                acc +=
+                    measurement.get(m, kf) * gain_compensation * Complex64::from_polar(1.0, phase);
             }
         }
         acc.norm() / n_terms
@@ -282,12 +315,18 @@ mod tests {
             Point3::new(0.0, 2.0, 0.0),   // off-target
             Point3::new(-0.55, 2.6, 0.4), // off-target, far corner
         ];
-        for &(n_steps, start_hz, stop_hz) in &[(1usize, 3.0e9, 3.0e9), (2, 2.0e9, 6.0e9), (8, 1.0e9, 9.0e9), (64, 2.4e9, 2.5e9)] {
+        for &(n_steps, start_hz, stop_hz) in &[
+            (1usize, 3.0e9, 3.0e9),
+            (2, 2.0e9, 6.0e9),
+            (8, 1.0e9, 9.0e9),
+            (64, 2.4e9, 2.5e9),
+        ] {
             let sweep = FrequencySweep::new(start_hz, stop_hz, n_steps);
             let measurement = simulate_measurement(&poses, &sweep, &targets, 0.0, 42);
             for point in test_points {
                 let fast = focus_at_point(&measurement, &poses, &sweep, &point);
-                let reference = focus_at_point_direct_reference(&measurement, &poses, &sweep, &point);
+                let reference =
+                    focus_at_point_direct_reference(&measurement, &poses, &sweep, &point);
                 let scale = reference.max(1e-12);
                 assert!(
                     (fast - reference).abs() / scale < 1e-9,

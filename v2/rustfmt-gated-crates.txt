@@ -9,6 +9,7 @@ cog-person-count
 cog-pose-estimation
 homecore
 homecore-api
+homecore-assist
 homecore-migrate
 homecore-recorder
 homecore-server
@@ -29,6 +30,7 @@ ruview-memory
 ruview-offaxis
 ruview-ontology
 ruview-ood
+ruview-placement
 ruview-policy
 ruview-scorecard
 ruview-spatial-evidence
@@ -48,5 +50,8 @@ wifi-densepose-physics
 wifi-densepose-pointcloud
 wifi-densepose-privshield
 wifi-densepose-rufield
+wifi-densepose-ruvector
+wifi-densepose-sar
+wifi-densepose-vitals
 wifi-densepose-wasm
 wifi-densepose-wifiscan

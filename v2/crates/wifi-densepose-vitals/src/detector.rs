@@ -274,21 +274,22 @@ impl VitalSignDetector {
 
         // -- Extract vital signs (once per estimate interval) --
         self.frames_since_estimate += 1;
-        let (breathing_rate, breathing_confidence, heart_rate, heartbeat_confidence) =
-            match self.last_estimate {
-                Some(cached) if self.frames_since_estimate < self.estimate_interval_frames => cached,
-                _ => {
-                    let breathing = self.estimate_breathing();
-                    let (br, br_conf) = (breathing.bpm, breathing.confidence);
-                    self.last_breathing_evidence = breathing.evidence;
-                    self.estimates += 1;
-                    let (hr, hr_conf) = self.extract_heartbeat();
-                    let fresh = (br, br_conf, hr, hr_conf);
-                    self.last_estimate = Some(fresh);
-                    self.frames_since_estimate = 0;
-                    fresh
-                }
-            };
+        let (breathing_rate, breathing_confidence, heart_rate, heartbeat_confidence) = match self
+            .last_estimate
+        {
+            Some(cached) if self.frames_since_estimate < self.estimate_interval_frames => cached,
+            _ => {
+                let breathing = self.estimate_breathing();
+                let (br, br_conf) = (breathing.bpm, breathing.confidence);
+                self.last_breathing_evidence = breathing.evidence;
+                self.estimates += 1;
+                let (hr, hr_conf) = self.extract_heartbeat();
+                let fresh = (br, br_conf, hr, hr_conf);
+                self.last_estimate = Some(fresh);
+                self.frames_since_estimate = 0;
+                fresh
+            }
+        };
 
         // -- Signal quality --
         let signal_quality = self.compute_signal_quality(amplitude);
@@ -495,10 +496,8 @@ impl VitalSignDetector {
             return false;
         }
         self.sample_rate = sample_rate;
-        self.breathing_capacity =
-            ((sample_rate * self.breathing_window_secs) as usize).max(1);
-        self.heartbeat_capacity =
-            ((sample_rate * self.heartbeat_window_secs) as usize).max(1);
+        self.breathing_capacity = ((sample_rate * self.breathing_window_secs) as usize).max(1);
+        self.heartbeat_capacity = ((sample_rate * self.heartbeat_window_secs) as usize).max(1);
         self.estimate_interval_frames = estimate_interval_frames(sample_rate);
         self.breathing_streams = BreathingStreams::new(sample_rate, self.breathing_window_secs);
         self.reset();
@@ -1437,7 +1436,10 @@ mod tests {
         let (br_now, _) = detector.extract_breathing();
         let br_cached = last.breathing_rate_bpm.expect("breathing after 40 s");
         let br_now = br_now.expect("breathing from the current buffer");
-        assert!((br_cached - br_now).abs() < 0.5, "cached {br_cached} vs fresh {br_now}");
+        assert!(
+            (br_cached - br_now).abs() < 0.5,
+            "cached {br_cached} vs fresh {br_now}"
+        );
         assert!((br_cached - 15.0).abs() < 1.5);
         // A sample-rate change resets the cache and the interval.
         assert!(detector.reconfigure_sample_rate(50.0));

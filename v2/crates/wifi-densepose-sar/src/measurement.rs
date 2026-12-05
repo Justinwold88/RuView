@@ -45,7 +45,11 @@ impl FrequencySweep {
     pub fn new(start_hz: f64, stop_hz: f64, n_steps: usize) -> Self {
         assert!(n_steps > 0, "a frequency sweep needs at least one step");
         assert!(stop_hz >= start_hz, "stop_hz must be >= start_hz");
-        Self { start_hz, stop_hz, n_steps }
+        Self {
+            start_hz,
+            stop_hz,
+            n_steps,
+        }
     }
 
     /// The `n_steps` evenly spaced frequencies, Hz, ascending.
@@ -87,7 +91,10 @@ pub struct ScatteringTarget {
 impl ScatteringTarget {
     /// Construct a target.
     pub fn new(position: Point3, reflectivity: f64) -> Self {
-        Self { position, reflectivity }
+        Self {
+            position,
+            reflectivity,
+        }
     }
 }
 
@@ -151,7 +158,11 @@ pub fn simulate_measurement(
         }
     }
 
-    Measurement { n_poses, n_freqs, samples }
+    Measurement {
+        n_poses,
+        n_freqs,
+        samples,
+    }
 }
 
 /// Box-Muller transform: one N(0, std^2) sample from two uniform draws.
@@ -222,6 +233,9 @@ mod tests {
         let poses = linear_aperture(Point3::new(0.0, 0.0, 0.0), Point3::new(0.3, 0.0, 0.0), 1);
         let sweep = FrequencySweep::new(2.0e9, 2.0e9, 1);
         let m = simulate_measurement(&poses, &sweep, &[], 1.0, 5);
-        assert!(m.get(0, 0).norm() > 0.0, "no targets but noise_std>0 must still yield noise");
+        assert!(
+            m.get(0, 0).norm() > 0.0,
+            "no targets but noise_std>0 must still yield noise"
+        );
     }
 }

@@ -18,7 +18,7 @@ use ruview_ontology::{EvidenceLevel, SemanticProvenance};
 use ruview_twin::Point3;
 
 use crate::coverage::{
-    score_placement, Objective, Placement, PlacedRadio, PlacementParams, PlacementScore,
+    score_placement, Objective, PlacedRadio, Placement, PlacementParams, PlacementScore,
 };
 use crate::geometry::FloorPlan;
 use crate::inventory::Inventory;
@@ -61,7 +61,8 @@ fn splitmix64_unit(state: &mut u64) -> f64 {
 /// seed always yields the same candidates. Bounded by `params.max_candidates`.
 #[must_use]
 pub fn candidate_positions(plan: &FloorPlan, params: &PlacementParams) -> Vec<Point3> {
-    if !plan.bounds.is_valid() || !(params.candidate_step_m.is_finite() && params.candidate_step_m > 0.0)
+    if !plan.bounds.is_valid()
+        || !(params.candidate_step_m.is_finite() && params.candidate_step_m > 0.0)
     {
         return Vec::new();
     }
@@ -131,8 +132,8 @@ pub fn optimize(
             }
             let mut trial = chosen.clone();
             trial.push(PlacedRadio::new(*cand, tx));
-            let s = score_placement(plan, &Placement { radios: trial }, objectives, params)
-                .total_score;
+            let s =
+                score_placement(plan, &Placement { radios: trial }, objectives, params).total_score;
             if s > best_score + IMPROVEMENT_EPS {
                 best_score = s;
                 best_index = Some(ci);

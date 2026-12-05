@@ -156,7 +156,9 @@ pub fn synthetic_objective(plan: &FloorPlan) -> Objective {
         .zones
         .first()
         .map(|z| Container::Zone { id: z.id.clone() })
-        .unwrap_or(Container::Space { id: plan.space.clone() });
+        .unwrap_or(Container::Space {
+            id: plan.space.clone(),
+        });
     Objective::new(target, Phenomenon::Presence)
 }
 
@@ -213,7 +215,9 @@ mod tests {
     fn better_covering_placement_ranks_higher() {
         let plan = bottom_pair_plan();
         let objectives = vec![Objective::new(
-            Container::Zone { id: ZoneId::new("on-line").unwrap() },
+            Container::Zone {
+                id: ZoneId::new("on-line").unwrap(),
+            },
             Phenomenon::Presence,
         )];
         let p = params();
@@ -245,31 +249,38 @@ mod tests {
         let placement = bottom_pair_placement();
         let objectives = vec![
             Objective::new(
-                Container::Zone { id: ZoneId::new("on-line").unwrap() },
+                Container::Zone {
+                    id: ZoneId::new("on-line").unwrap(),
+                },
                 Phenomenon::Presence,
             ),
             Objective::new(
-                Container::Zone { id: ZoneId::new("far-top").unwrap() },
+                Container::Zone {
+                    id: ZoneId::new("far-top").unwrap(),
+                },
                 Phenomenon::Presence,
             ),
         ];
         let score = score_placement(&plan, &placement, &objectives, &params());
 
         assert!(score.has_blind_spot());
-        let far = Container::Zone { id: ZoneId::new("far-top").unwrap() };
+        let far = Container::Zone {
+            id: ZoneId::new("far-top").unwrap(),
+        };
         assert!(score.blind_spots.contains(&far));
 
         // The far-top zone is a blind spot; the on-line zone is not.
         let on_line = score
             .per_target
             .iter()
-            .find(|t| t.target == Container::Zone { id: ZoneId::new("on-line").unwrap() })
+            .find(|t| {
+                t.target
+                    == Container::Zone {
+                        id: ZoneId::new("on-line").unwrap(),
+                    }
+            })
             .unwrap();
-        let far_top = score
-            .per_target
-            .iter()
-            .find(|t| t.target == far)
-            .unwrap();
+        let far_top = score.per_target.iter().find(|t| t.target == far).unwrap();
         assert!(!on_line.blind_spot);
         assert!(far_top.blind_spot);
         assert!(far_top.covered_fraction < on_line.covered_fraction);
@@ -279,7 +290,9 @@ mod tests {
     fn adding_a_node_improves_score_monotonically_until_saturation() {
         let plan = bottom_pair_plan();
         let objectives = vec![Objective::new(
-            Container::Zone { id: ZoneId::new("on-line").unwrap() },
+            Container::Zone {
+                id: ZoneId::new("on-line").unwrap(),
+            },
             Phenomenon::Presence,
         )];
         let p = params();
@@ -297,8 +310,15 @@ mod tests {
         let mut scores = Vec::new();
         for pos in positions {
             radios.push(PlacedRadio::new(pos, 20.0));
-            let s = score_placement(&plan, &Placement { radios: radios.clone() }, &objectives, &p)
-                .total_score;
+            let s = score_placement(
+                &plan,
+                &Placement {
+                    radios: radios.clone(),
+                },
+                &objectives,
+                &p,
+            )
+            .total_score;
             // Monotone non-decreasing at every step.
             assert!(s + 1e-9 >= prev, "score decreased: {prev} -> {s}");
             prev = s;
@@ -344,12 +364,16 @@ mod tests {
         let plan = bottom_pair_plan();
         let placement = bottom_pair_placement();
         let objectives = vec![Objective::new(
-            Container::Zone { id: ZoneId::new("on-line").unwrap() },
+            Container::Zone {
+                id: ZoneId::new("on-line").unwrap(),
+            },
             Phenomenon::Presence,
         )];
         let predicted = score_placement(&plan, &placement, &objectives, &params());
 
-        let target = Container::Zone { id: ZoneId::new("on-line").unwrap() };
+        let target = Container::Zone {
+            id: ZoneId::new("on-line").unwrap(),
+        };
         let (pred_score, _) = predicted
             .per_target
             .iter()
@@ -360,12 +384,17 @@ mod tests {
             .expect("predicted score known");
 
         // Caller supplies a much *lower* measured observability than predicted.
-        let measured = MeasuredObservability::new().with(target.clone(), (pred_score - 0.6).max(0.0));
+        let measured =
+            MeasuredObservability::new().with(target.clone(), (pred_score - 0.6).max(0.0));
         let report = compare_post_install(&predicted, &measured);
 
         assert_eq!(report.predicted_evidence_level, EvidenceLevel::L0);
         assert!(report.needs_adjustment());
-        let adj = report.adjustments.iter().find(|a| a.target == target).unwrap();
+        let adj = report
+            .adjustments
+            .iter()
+            .find(|a| a.target == target)
+            .unwrap();
         assert!(matches!(
             adj.action,
             AdjustmentAction::AddNode | AdjustmentAction::MoveNode | AdjustmentAction::ReAim
@@ -375,13 +404,21 @@ mod tests {
         assert_eq!(residual.kind, ResidualKind::EffectiveAttenuationHigher);
         assert!(residual.magnitude_db > 0.0);
 
-        let cmp = report.comparisons.iter().find(|c| c.target == target).unwrap();
+        let cmp = report
+            .comparisons
+            .iter()
+            .find(|c| c.target == target)
+            .unwrap();
         assert_eq!(cmp.verdict, CompareVerdict::Underperforming);
 
         // A missing measurement is first-class UNKNOWN, not an error.
         let empty = MeasuredObservability::new();
         let report2 = compare_post_install(&predicted, &empty);
-        let cmp2 = report2.comparisons.iter().find(|c| c.target == target).unwrap();
+        let cmp2 = report2
+            .comparisons
+            .iter()
+            .find(|c| c.target == target)
+            .unwrap();
         assert_eq!(cmp2.verdict, CompareVerdict::Unknown);
         assert!(!report2.needs_adjustment());
     }
@@ -391,17 +428,25 @@ mod tests {
         let plan = bottom_pair_plan();
         let placement = bottom_pair_placement();
         let objectives = vec![Objective::new(
-            Container::Zone { id: ZoneId::new("on-line").unwrap() },
+            Container::Zone {
+                id: ZoneId::new("on-line").unwrap(),
+            },
             Phenomenon::Presence,
         )];
         let predicted = score_placement(&plan, &placement, &objectives, &params());
-        let target = Container::Zone { id: ZoneId::new("on-line").unwrap() };
+        let target = Container::Zone {
+            id: ZoneId::new("on-line").unwrap(),
+        };
         let (pred_score, _) = predicted.per_target[0].observability.known().unwrap();
 
         // Measured equals predicted: verdict Match, no corrective action.
         let measured = MeasuredObservability::new().with(target.clone(), pred_score);
         let report = compare_post_install(&predicted, &measured);
-        let cmp = report.comparisons.iter().find(|c| c.target == target).unwrap();
+        let cmp = report
+            .comparisons
+            .iter()
+            .find(|c| c.target == target)
+            .unwrap();
         assert_eq!(cmp.verdict, CompareVerdict::Match);
         assert!(!report.needs_adjustment());
     }
@@ -455,25 +500,42 @@ mod tests {
         // Inverted rectangle.
         let mut plan = synthetic_floorplan(1);
         plan.bounds = Rect::new(5.0, 4.0, 0.0, 0.0);
-        assert!(matches!(plan.validate(), Err(PlacementError::InvalidRect { .. })));
+        assert!(matches!(
+            plan.validate(),
+            Err(PlacementError::InvalidRect { .. })
+        ));
 
         // Non-finite wall coordinate.
         let mut plan = synthetic_floorplan(1);
         plan.walls[0].a.0 = f64::NAN;
-        assert!(matches!(plan.validate(), Err(PlacementError::NonFinite { .. })));
+        assert!(matches!(
+            plan.validate(),
+            Err(PlacementError::NonFinite { .. })
+        ));
 
         // Too many radios.
         let over = Inventory::homogeneous("x", 20.0, MAX_INVENTORY + 1);
-        assert!(matches!(over.validate(), Err(PlacementError::TooManyRadios { .. })));
+        assert!(matches!(
+            over.validate(),
+            Err(PlacementError::TooManyRadios { .. })
+        ));
 
         // Non-finite tx power.
-        let bad_inv = Inventory { radios: vec![RadioSpec::new("x", f64::INFINITY)] };
-        assert!(matches!(bad_inv.validate(), Err(PlacementError::NonFinite { .. })));
+        let bad_inv = Inventory {
+            radios: vec![RadioSpec::new("x", f64::INFINITY)],
+        };
+        assert!(matches!(
+            bad_inv.validate(),
+            Err(PlacementError::NonFinite { .. })
+        ));
 
         // Invalid parameter.
         let mut bad_params = params();
         bad_params.wavelength_m = 0.0;
-        assert!(matches!(bad_params.validate(), Err(PlacementError::InvalidParameter { .. })));
+        assert!(matches!(
+            bad_params.validate(),
+            Err(PlacementError::InvalidParameter { .. })
+        ));
 
         // Objective targeting a container not in the plan ⇒ first-class UNKNOWN,
         // never a panic or error.
@@ -485,13 +547,17 @@ mod tests {
             ],
         };
         let ghost = Objective::new(
-            Container::Zone { id: ZoneId::new("ghost-zone").unwrap() },
+            Container::Zone {
+                id: ZoneId::new("ghost-zone").unwrap(),
+            },
             Phenomenon::Presence,
         );
         let score = score_placement(&plan, &placement, &[ghost], &params());
         assert!(matches!(
             score.per_target[0].observability,
-            Observability::Unknown { reason: ObservabilityUnknown::TargetNotInPlan }
+            Observability::Unknown {
+                reason: ObservabilityUnknown::TargetNotInPlan
+            }
         ));
 
         // A non-finite placement position is skipped, never panics: with fewer
@@ -503,7 +569,9 @@ mod tests {
         let score = score_placement(&plan, &nan_placement, &objectives, &params());
         assert!(matches!(
             score.per_target[0].observability,
-            Observability::Unknown { reason: ObservabilityUnknown::NoLinks }
+            Observability::Unknown {
+                reason: ObservabilityUnknown::NoLinks
+            }
         ));
     }
 
@@ -533,7 +601,9 @@ mod tests {
             &plan,
             &placement,
             &[Objective::new(
-                Container::Zone { id: ZoneId::new("on-line").unwrap() },
+                Container::Zone {
+                    id: ZoneId::new("on-line").unwrap(),
+                },
                 Phenomenon::Presence,
             )],
             &p,
@@ -542,13 +612,18 @@ mod tests {
             &plan,
             &placement,
             &[Objective::new(
-                Container::Zone { id: ZoneId::new("marginal").unwrap() },
+                Container::Zone {
+                    id: ZoneId::new("marginal").unwrap(),
+                },
                 Phenomenon::Presence,
             )],
             &p,
         );
         let (_, u_on) = on_line.per_target[0].observability.known().unwrap();
         let (_, u_marg) = marginal.per_target[0].observability.known().unwrap();
-        assert!(u_marg > u_on, "marginal uncertainty {u_marg} should exceed on-line {u_on}");
+        assert!(
+            u_marg > u_on,
+            "marginal uncertainty {u_marg} should exceed on-line {u_on}"
+        );
     }
 }

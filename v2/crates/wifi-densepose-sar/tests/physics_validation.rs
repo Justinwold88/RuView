@@ -55,7 +55,13 @@ fn range_separated_targets_resolve_only_beyond_range_resolution() {
 
     // A 1D range profile: fixed cross-range (x=0, z=0), fine steps in y.
     let profile_grid = |center_y: f64, half_span: f64| {
-        VoxelGrid::new(Point3::new(0.0, center_y - half_span, 0.0), dr / 6.0, 1, (2.0 * half_span / (dr / 6.0)) as usize, 1)
+        VoxelGrid::new(
+            Point3::new(0.0, center_y - half_span, 0.0),
+            dr / 6.0,
+            1,
+            (2.0 * half_span / (dr / 6.0)) as usize,
+            1,
+        )
     };
 
     // Case A: well separated (4x the theoretical resolution) -> two peaks.
@@ -99,7 +105,10 @@ fn cross_range_separated_targets_resolve_only_with_long_enough_aperture() {
     let short_aperture_len = 0.05;
     let res_long = cross_range_resolution_m(sweep.center_freq_hz(), long_aperture_len, range_m);
     let res_short = cross_range_resolution_m(sweep.center_freq_hz(), short_aperture_len, range_m);
-    assert!(res_long < res_short, "a longer aperture must predict finer cross-range resolution");
+    assert!(
+        res_long < res_short,
+        "a longer aperture must predict finer cross-range resolution"
+    );
 
     // Pick a separation that is resolvable with the long aperture (well
     // above its predicted resolution) but not with the short one (well
@@ -113,7 +122,15 @@ fn cross_range_separated_targets_resolve_only_with_long_enough_aperture() {
     ];
 
     let half_span = separation * 1.5;
-    let cross_range_grid = || VoxelGrid::new(Point3::new(-half_span, range_m, 0.0), separation / 20.0, (2.0 * half_span / (separation / 20.0)) as usize, 1, 1);
+    let cross_range_grid = || {
+        VoxelGrid::new(
+            Point3::new(-half_span, range_m, 0.0),
+            separation / 20.0,
+            (2.0 * half_span / (separation / 20.0)) as usize,
+            1,
+            1,
+        )
+    };
 
     // Long aperture: must resolve into two peaks.
     let poses_long = linear_aperture(
@@ -148,7 +165,8 @@ fn phase_error_from_pose_jitter_degrades_focus_beyond_pose_budget() {
     let center_freq = 4.0e9;
     let sweep = FrequencySweep::new(3.0e9, 5.0e9, 32);
     let target = ScatteringTarget::new(Point3::new(0.0, 2.0, 0.0), 1.0);
-    let nominal_poses = linear_aperture(Point3::new(-0.5, 0.0, 0.0), Point3::new(0.5, 0.0, 0.0), 21);
+    let nominal_poses =
+        linear_aperture(Point3::new(-0.5, 0.0, 0.0), Point3::new(0.5, 0.0, 0.0), 21);
     let budget = max_coherent_pose_error_m(center_freq);
     let lambda = wavelength_m(center_freq);
 
@@ -167,13 +185,19 @@ fn phase_error_from_pose_jitter_degrades_focus_beyond_pose_budget() {
     // budget is actually about, rather than claiming a monotonic trend
     // the underlying physics doesn't guarantee once error exceeds ~lambda.
     let mut sign_rng = ChaCha20Rng::seed_from_u64(99);
-    let signs: Vec<f64> = nominal_poses.iter().map(|_| if sign_rng.gen_bool(0.5) { 1.0 } else { -1.0 }).collect();
+    let signs: Vec<f64> = nominal_poses
+        .iter()
+        .map(|_| if sign_rng.gen_bool(0.5) { 1.0 } else { -1.0 })
+        .collect();
     let jittered_poses_at = |epsilon: f64| -> Vec<AntennaPose> {
         nominal_poses
             .iter()
             .zip(&signs)
             .map(|(p, &sign)| {
-                let dir = p.position.direction_to(&target.position).expect("pose must not coincide with target");
+                let dir = p
+                    .position
+                    .direction_to(&target.position)
+                    .expect("pose must not coincide with target");
                 AntennaPose::new(p.position.translated(dir, sign * epsilon))
             })
             .collect()
@@ -194,7 +218,10 @@ fn phase_error_from_pose_jitter_degrades_focus_beyond_pose_budget() {
     };
 
     let levels = [0.0, 0.5 * budget, budget, 2.0 * budget, 4.0 * budget];
-    assert!(4.0 * budget < lambda / 2.0 + 1e-12, "test setup: must stay within half a wavelength to avoid phase-wrap aliasing");
+    assert!(
+        4.0 * budget < lambda / 2.0 + 1e-12,
+        "test setup: must stay within half a wavelength to avoid phase-wrap aliasing"
+    );
     let focus: Vec<f64> = levels.iter().map(|&eps| focus_at_epsilon(eps)).collect();
 
     assert!(

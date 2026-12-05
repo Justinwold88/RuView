@@ -17,7 +17,9 @@
 use serde::{Deserialize, Serialize};
 use wifi_densepose_calibration::certificate::{CompatibilityEnvelope, FingerprintDistance};
 
-use crate::domain::{clamp_unit, CalibrationCompat, DomainCause, DomainState, DomainThresholds, SignalQuality};
+use crate::domain::{
+    clamp_unit, CalibrationCompat, DomainCause, DomainState, DomainThresholds, SignalQuality,
+};
 use crate::error::{require_unit_interval, Result};
 
 /// A model head's proposed inference, before gating. `class` is the model's
@@ -119,7 +121,8 @@ impl Default for InferenceGate {
 impl InferenceGate {
     /// Validated constructor. `max_uncertainty_known` must be finite in `[0, 1]`.
     pub fn new(thresholds: DomainThresholds, max_uncertainty_known: f32) -> Result<Self> {
-        let max_uncertainty_known = require_unit_interval("max_uncertainty_known", max_uncertainty_known)?;
+        let max_uncertainty_known =
+            require_unit_interval("max_uncertainty_known", max_uncertainty_known)?;
         Ok(Self {
             thresholds,
             max_uncertainty_known,
@@ -150,9 +153,9 @@ impl InferenceGate {
     ) -> GatedInference<C> {
         let uncertainty = clamp_unit(inference.uncertainty);
 
-        let mut state = self
-            .thresholds
-            .classify(distance, envelope, signal_quality, calibration_compat);
+        let mut state =
+            self.thresholds
+                .classify(distance, envelope, signal_quality, calibration_compat);
 
         // Fourth input: elevated uncertainty escalates a KNOWN domain to
         // DEGRADED. It never *upgrades* a state — worst signal always wins.

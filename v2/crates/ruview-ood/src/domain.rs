@@ -20,7 +20,9 @@
 //! the gate does not flap on drift noise straddling a single line.
 
 use serde::{Deserialize, Serialize};
-use wifi_densepose_calibration::certificate::{CompatibilityEnvelope, FingerprintDistance, RoomFingerprint};
+use wifi_densepose_calibration::certificate::{
+    CompatibilityEnvelope, FingerprintDistance, RoomFingerprint,
+};
 
 use crate::error::{require_unit_interval, Result};
 
@@ -275,7 +277,11 @@ impl DomainThresholds {
     /// Validated constructor. Enforces `0 <= floor <= known_min <= 1`, and
     /// `inner_drift_fraction` in `[0, 1)`, so the inner drift line is always
     /// strictly below the outer envelope (bounded-input discipline).
-    pub fn new(inner_drift_fraction: f32, quality_known_min: f32, quality_floor: f32) -> Result<Self> {
+    pub fn new(
+        inner_drift_fraction: f32,
+        quality_known_min: f32,
+        quality_floor: f32,
+    ) -> Result<Self> {
         if !inner_drift_fraction.is_finite() || !(0.0..1.0).contains(&inner_drift_fraction) {
             return Err(crate::error::OodError::InvalidParameter {
                 field: "inner_drift_fraction",

@@ -62,12 +62,10 @@ mod tests {
         let m = CogManifest {
             id: "ha-matter".into(),
             version: "0.1.0".into(),
-            binary_url:
-                "https://storage.googleapis.com/cognitum-apps/cogs/arm/cog-ha-matter-arm"
-                    .into(),
+            binary_url: "https://storage.googleapis.com/cognitum-apps/cogs/arm/cog-ha-matter-arm"
+                .into(),
             binary_bytes: 4_200_000,
-            binary_sha256:
-                "a".repeat(64),
+            binary_sha256: "a".repeat(64),
             binary_signature: "Zm9v".into(),
             installed_at: 1_779_512_400,
             status: "installed".into(),

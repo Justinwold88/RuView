@@ -1108,9 +1108,8 @@ impl HardwareAdapter {
         // Read one newline-delimited record from the serial port.
         let line = Self::read_serial_line(settings).await?;
         // Parse with the real ESP32 parser (shared with csi_receiver).
-        let parser = super::csi_receiver::CsiParser::new(
-            super::csi_receiver::CsiPacketFormat::Esp32Csi,
-        );
+        let parser =
+            super::csi_receiver::CsiParser::new(super::csi_receiver::CsiPacketFormat::Esp32Csi);
         let packet = parser.parse(&line)?;
         Ok(packet.into())
     }
@@ -1901,7 +1900,8 @@ mod tests {
 
         // Sender pushes a real JSON CSI packet.
         let sender = tokio::net::UdpSocket::bind("127.0.0.1:0").await.unwrap();
-        let payload = br#"{"rssi":-50,"channel":6,"amplitudes":[1.0,2.0,3.0],"phases":[0.1,0.2,0.3]}"#;
+        let payload =
+            br#"{"rssi":-50,"channel":6,"amplitudes":[1.0,2.0,3.0],"phases":[0.1,0.2,0.3]}"#;
         sender.send_to(payload, local).await.unwrap();
 
         // Receive + parse exactly as read_udp_csi does.
@@ -1932,7 +1932,8 @@ mod tests {
         bytes.extend_from_slice(&0u32.to_le_bytes()); // sigfigs
         bytes.extend_from_slice(&65535u32.to_le_bytes()); // snaplen
         bytes.extend_from_slice(&1u32.to_le_bytes()); // network
-                                                      // record header
+
+        // record header
         bytes.extend_from_slice(&0u32.to_le_bytes()); // ts_sec
         bytes.extend_from_slice(&0u32.to_le_bytes()); // ts_usec
         bytes.extend_from_slice(&(payload.len() as u32).to_le_bytes()); // incl_len
@@ -1956,7 +1957,9 @@ mod tests {
             ..HardwareConfig::default()
         };
 
-        let readings = HardwareAdapter::read_pcap_csi(&config).await.expect("pcap read");
+        let readings = HardwareAdapter::read_pcap_csi(&config)
+            .await
+            .expect("pcap read");
         assert_eq!(readings.readings[0].amplitudes.len(), 2);
         assert_eq!(readings.metadata.channel, 6);
 
@@ -1995,10 +1998,8 @@ mod tests {
         for ts in [100u64, 200, 300] {
             capture.extend_from_slice(&synth::record_bytes(2, 1, 996, 2, 4, ts));
         }
-        let path = std::env::temp_dir().join(format!(
-            "feitcsi_adapter_test_{}.dat",
-            std::process::id()
-        ));
+        let path =
+            std::env::temp_dir().join(format!("feitcsi_adapter_test_{}.dat", std::process::id()));
         std::fs::write(&path, &capture).unwrap();
 
         let run = || async {
@@ -2055,10 +2056,8 @@ mod tests {
         use crate::integration::feitcsi::synth;
 
         let capture = synth::record_bytes(1, 1, 1992, 3, 4, 42);
-        let path = std::env::temp_dir().join(format!(
-            "feitcsi_pipeline_test_{}.dat",
-            std::process::id()
-        ));
+        let path =
+            std::env::temp_dir().join(format!("feitcsi_pipeline_test_{}.dat", std::process::id()));
         std::fs::write(&path, &capture).unwrap();
 
         let mut config = HardwareConfig::feitcsi_replay(path.to_str().unwrap());

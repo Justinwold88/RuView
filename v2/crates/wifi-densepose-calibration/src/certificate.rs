@@ -475,7 +475,9 @@ impl CalibrationCertificate {
         Self::validate_mint(&params, signer)?;
 
         let fingerprint = RoomFingerprint::from_bank(bank);
-        let expires_at_unix_s = params.captured_at_unix_s.saturating_add(params.validity_secs);
+        let expires_at_unix_s = params
+            .captured_at_unix_s
+            .saturating_add(params.validity_secs);
 
         // Build the unsigned certificate, then sign its canonical bytes.
         let unsigned = UnsignedCertificate {

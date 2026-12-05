@@ -172,7 +172,9 @@ pub enum FeitCsiError {
 impl From<FeitCsiError> for AdapterError {
     fn from(e: FeitCsiError) -> Self {
         match e {
-            FeitCsiError::UnsupportedFormat { .. } => AdapterError::UnsupportedAdapter(e.to_string()),
+            FeitCsiError::UnsupportedFormat { .. } => {
+                AdapterError::UnsupportedAdapter(e.to_string())
+            }
             FeitCsiError::Io(io) => AdapterError::Io(io),
             _ => AdapterError::DataFormat(e.to_string()),
         }
@@ -293,7 +295,8 @@ impl FeitCsiRecord {
     /// timestamp, never from wall-clock, so file replay is reproducible.
     pub fn to_readings(&self, band: WifiBand, channel: u8) -> CsiReadings {
         let sc = self.header.num_subcarriers as usize;
-        let mut readings = Vec::with_capacity(self.header.num_rx as usize * self.header.num_tx as usize);
+        let mut readings =
+            Vec::with_capacity(self.header.num_rx as usize * self.header.num_tx as usize);
 
         // Interpret the on-disk u32 RSSI as two's-complement dBm (captures
         // store negative dBm values in the raw register field).
@@ -364,9 +367,7 @@ fn validate_header(h: &[u8; HEADER_LEN]) -> Result<FeitCsiHeader, FeitCsiError> 
 
     let csi_data_size = u32_at(0);
     let ftm_clock = u32_at(8);
-    let timestamp_us = u64::from_le_bytes([
-        h[12], h[13], h[14], h[15], h[16], h[17], h[18], h[19],
-    ]);
+    let timestamp_us = u64::from_le_bytes([h[12], h[13], h[14], h[15], h[16], h[17], h[18], h[19]]);
     let num_rx = h[46];
     let num_tx = h[47];
     let num_subcarriers = u32_at(52);
@@ -414,8 +415,7 @@ fn validate_header(h: &[u8; HEADER_LEN]) -> Result<FeitCsiHeader, FeitCsiError> 
 
     // Dimensions vs declared buffer length. Capped dims bound this product
     // at 8 * 8 * 4096 * 4 = 1 MiB, so the arithmetic cannot overflow usize.
-    let expected =
-        num_rx as usize * num_tx as usize * num_subcarriers as usize * BYTES_PER_SAMPLE;
+    let expected = num_rx as usize * num_tx as usize * num_subcarriers as usize * BYTES_PER_SAMPLE;
     if csi_data_size as usize != expected {
         return Err(FeitCsiError::DimensionMismatch {
             declared: csi_data_size,
@@ -579,7 +579,10 @@ fn read_one_record_with_scratch<R: Read>(
 
     let csi = decode_csi(scratch);
 
-    Ok(Some((FeitCsiRecord { header, csi }, HEADER_LEN + payload_len)))
+    Ok(Some((
+        FeitCsiRecord { header, csi },
+        HEADER_LEN + payload_len,
+    )))
 }
 
 /// Streaming reader over any [`Read`] source (recorded capture file, or a
@@ -850,7 +853,10 @@ mod tests {
         h[0..4].copy_from_slice(&(9 * 242 * 4u32).to_le_bytes());
         assert!(matches!(
             parse_record(&h),
-            Err(FeitCsiError::CapExceeded { field: "num_rx", .. })
+            Err(FeitCsiError::CapExceeded {
+                field: "num_rx",
+                ..
+            })
         ));
 
         // Zero dimension.
@@ -901,10 +907,8 @@ mod tests {
         for ts in [1_000u64, 2_000, 3_000] {
             capture.extend_from_slice(&make_record_bytes(2, 1, 996, 2, 4, ts));
         }
-        let path = std::env::temp_dir().join(format!(
-            "feitcsi_replay_test_{}.dat",
-            std::process::id()
-        ));
+        let path =
+            std::env::temp_dir().join(format!("feitcsi_replay_test_{}.dat", std::process::id()));
         std::fs::write(&path, &capture).unwrap();
 
         let read_all = || -> Vec<FeitCsiRecord> {

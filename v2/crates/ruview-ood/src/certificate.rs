@@ -10,7 +10,8 @@
 //! absence of capability (ADR-302 §3).
 
 use wifi_densepose_calibration::certificate::{
-    CalibrationCertificate, CertificateStatus, CertificateVerifier, FingerprintDistance, RoomFingerprint,
+    CalibrationCertificate, CertificateStatus, CertificateVerifier, FingerprintDistance,
+    RoomFingerprint,
 };
 
 use crate::domain::CalibrationCompat;

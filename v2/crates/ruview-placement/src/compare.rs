@@ -56,7 +56,10 @@ impl MeasuredObservability {
     /// Add one measured target and return `self` for chaining.
     #[must_use]
     pub fn with(mut self, target: Container, observed_score: f64) -> Self {
-        self.per_target.push(MeasuredTarget { target, observed_score });
+        self.per_target.push(MeasuredTarget {
+            target,
+            observed_score,
+        });
         self
     }
 
@@ -231,7 +234,12 @@ pub fn compare_post_install_with_tolerance(
                     delta: Some(delta),
                     verdict,
                 });
-                adjustments.push(Adjustment { target, action, rationale, twin_residual: residual });
+                adjustments.push(Adjustment {
+                    target,
+                    action,
+                    rationale,
+                    twin_residual: residual,
+                });
             }
             _ => {
                 // Missing measurement or UNKNOWN prediction: first-class UNKNOWN.
@@ -245,7 +253,8 @@ pub fn compare_post_install_with_tolerance(
                 adjustments.push(Adjustment {
                     target,
                     action: AdjustmentAction::InsufficientData,
-                    rationale: "no measured observability to compare against prediction".to_string(),
+                    rationale: "no measured observability to compare against prediction"
+                        .to_string(),
                     twin_residual: None,
                 });
             }
@@ -286,18 +295,26 @@ fn classify(
             kind: ResidualKind::EffectiveAttenuationLower,
             magnitude_db: (delta.abs() * RESIDUAL_DB_PER_UNIT).min(120.0),
         };
-        (CompareVerdict::Overperforming, AdjustmentAction::NoActionNeeded, Some(residual))
+        (
+            CompareVerdict::Overperforming,
+            AdjustmentAction::NoActionNeeded,
+            Some(residual),
+        )
     } else {
-        (CompareVerdict::Match, AdjustmentAction::NoActionNeeded, None)
+        (
+            CompareVerdict::Match,
+            AdjustmentAction::NoActionNeeded,
+            None,
+        )
     }
 }
 
 /// Build a human-readable rationale string.
 fn rationale_for(action: AdjustmentAction, delta: f64, predicted: f64, measured: f64) -> String {
     match action {
-        AdjustmentAction::NoActionNeeded => format!(
-            "measured {measured:.2} matches predicted {predicted:.2} within tolerance"
-        ),
+        AdjustmentAction::NoActionNeeded => {
+            format!("measured {measured:.2} matches predicted {predicted:.2} within tolerance")
+        }
         AdjustmentAction::ReAim => format!(
             "measured {measured:.2} below predicted {predicted:.2} (Δ {delta:.2}); prediction was \
              uncertain, so re-aim an existing node first"

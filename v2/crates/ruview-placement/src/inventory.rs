@@ -28,7 +28,10 @@ impl RadioSpec {
     /// Construct a radio spec.
     #[must_use]
     pub fn new(model: impl Into<String>, tx_power_dbm: f64) -> Self {
-        Self { model: model.into(), tx_power_dbm }
+        Self {
+            model: model.into(),
+            tx_power_dbm,
+        }
     }
 }
 
@@ -79,7 +82,9 @@ impl Inventory {
         }
         for r in &self.radios {
             if !r.tx_power_dbm.is_finite() {
-                return Err(PlacementError::NonFinite { what: "tx_power_dbm" });
+                return Err(PlacementError::NonFinite {
+                    what: "tx_power_dbm",
+                });
             }
         }
         Ok(())

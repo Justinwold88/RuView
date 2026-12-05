@@ -159,10 +159,16 @@ impl fmt::Display for GroundTruthError {
         match self {
             Self::MissingHeader => write!(f, "missing CSV header line '{CSV_HEADER}'"),
             Self::BadHeader { found } => {
-                write!(f, "bad CSV header: expected '{CSV_HEADER}', found '{found}'")
+                write!(
+                    f,
+                    "bad CSV header: expected '{CSV_HEADER}', found '{found}'"
+                )
             }
             Self::WrongFieldCount { row, found } => {
-                write!(f, "row {row}: expected 2 comma-separated fields, found {found}")
+                write!(
+                    f,
+                    "row {row}: expected 2 comma-separated fields, found {found}"
+                )
             }
             Self::BadTimestamp { row } => {
                 write!(f, "row {row}: timestamp is not a valid integer")
@@ -179,13 +185,19 @@ impl fmt::Display for GroundTruthError {
             }
             Self::NoSamples => write!(f, "no usable samples"),
             Self::TooManyRows { max } => write!(f, "more than {max} data rows"),
-            Self::MeasurandMismatch { estimate, reference } => write!(
+            Self::MeasurandMismatch {
+                estimate,
+                reference,
+            } => write!(
                 f,
                 "measurand mismatch: estimate is {estimate:?}, reference is {reference:?}"
             ),
             Self::InvalidConfig(msg) => write!(f, "invalid configuration: {msg}"),
             Self::GridTooLarge { points } => {
-                write!(f, "resampled grid of {points} points exceeds {MAX_GRID_POINTS}")
+                write!(
+                    f,
+                    "resampled grid of {points} points exceeds {MAX_GRID_POINTS}"
+                )
             }
             Self::InsufficientOverlap { required, found } => write!(
                 f,
@@ -838,9 +850,7 @@ pub fn align(
     let e = estimate.samples();
     let r = reference.samples();
     let start = e[0].timestamp_ms.min(r[0].timestamp_ms);
-    let end = e[e.len() - 1]
-        .timestamp_ms
-        .max(r[r.len() - 1].timestamp_ms);
+    let end = e[e.len() - 1].timestamp_ms.max(r[r.len() - 1].timestamp_ms);
     let n = grid_len(start, end, cfg.grid_step_ms)?;
     let max_dist = cfg.max_gap_ms / 2;
     let eg = resample_nearest(e, start, cfg.grid_step_ms, n, max_dist);
@@ -1172,10 +1182,7 @@ impl GradedAgreementReport {
     /// Grade a report `MEASURED`. The gate is enforced here, not in docs:
     /// zero pairs, coverage below [`MIN_MEASURED_COVERAGE`], or a blank
     /// reproducer are structured errors.
-    pub fn measured(
-        report: AgreementReport,
-        reproducer: &str,
-    ) -> Result<Self, GroundTruthError> {
+    pub fn measured(report: AgreementReport, reproducer: &str) -> Result<Self, GroundTruthError> {
         if report.n_pairs == 0 {
             return Err(GroundTruthError::NotMeasured(
                 "zero paired samples against the reference device",
@@ -1264,13 +1271,8 @@ pub fn evaluate_session(
 ) -> Result<SessionEvaluation, GroundTruthError> {
     let estimate = EstimateSeries::from_store(reference.measurand(), store)?;
     let alignment = align(&estimate, reference, align_cfg)?;
-    let report = AgreementReport::compute(
-        &estimate,
-        reference,
-        alignment.offset_ms,
-        agree_cfg,
-        scope,
-    )?;
+    let report =
+        AgreementReport::compute(&estimate, reference, alignment.offset_ms, agree_cfg, scope)?;
     Ok(SessionEvaluation { alignment, report })
 }
 
@@ -1356,8 +1358,7 @@ mod tests {
     #[test]
     fn csv_bad_header_echo_is_bounded() {
         let long = "x".repeat(10_000);
-        let err =
-            ReferenceSeries::parse_csv(Measurand::HeartRateBpm, device(), &long).unwrap_err();
+        let err = ReferenceSeries::parse_csv(Measurand::HeartRateBpm, device(), &long).unwrap_err();
         let GroundTruthError::BadHeader { found } = err else {
             panic!("expected BadHeader");
         };
@@ -1401,11 +1402,17 @@ mod tests {
     fn csv_rejects_out_of_range_value() {
         let csv = "timestamp_ms,value\n1000,400\n";
         let err = ReferenceSeries::parse_csv(Measurand::HeartRateBpm, device(), csv).unwrap_err();
-        assert!(matches!(err, GroundTruthError::ValueOutOfRange { row: 2, .. }));
+        assert!(matches!(
+            err,
+            GroundTruthError::ValueOutOfRange { row: 2, .. }
+        ));
 
         let csv = "timestamp_ms,value\n1000,-1\n";
         let err = ReferenceSeries::parse_csv(Measurand::HeartRateBpm, device(), csv).unwrap_err();
-        assert!(matches!(err, GroundTruthError::ValueOutOfRange { row: 2, .. }));
+        assert!(matches!(
+            err,
+            GroundTruthError::ValueOutOfRange { row: 2, .. }
+        ));
     }
 
     #[test]
@@ -1431,17 +1438,17 @@ mod tests {
 
     #[test]
     fn csv_rejects_header_only() {
-        let err = ReferenceSeries::parse_csv(Measurand::HeartRateBpm, device(), "timestamp_ms,value\n")
-            .unwrap_err();
+        let err =
+            ReferenceSeries::parse_csv(Measurand::HeartRateBpm, device(), "timestamp_ms,value\n")
+                .unwrap_err();
         assert_eq!(err, GroundTruthError::NoSamples);
     }
 
     #[test]
     fn csv_row_limit_is_enforced() {
         let csv = "timestamp_ms,value\n1000,70\n2000,71\n3000,72\n";
-        let err =
-            ReferenceSeries::parse_csv_bounded(Measurand::HeartRateBpm, device(), csv, 2)
-                .unwrap_err();
+        let err = ReferenceSeries::parse_csv_bounded(Measurand::HeartRateBpm, device(), csv, 2)
+            .unwrap_err();
         assert_eq!(err, GroundTruthError::TooManyRows { max: 2 });
     }
 
@@ -1472,17 +1479,11 @@ mod tests {
 
     #[test]
     fn alignment_recovers_zero_offset() {
-        let reference = ReferenceSeries::new(
-            Measurand::HeartRateBpm,
-            device(),
-            series_1hz(0, 300, synth),
-        )
-        .unwrap();
-        let estimate = EstimateSeries::new(
-            Measurand::HeartRateBpm,
-            series_1hz(0, 300, synth),
-        )
-        .unwrap();
+        let reference =
+            ReferenceSeries::new(Measurand::HeartRateBpm, device(), series_1hz(0, 300, synth))
+                .unwrap();
+        let estimate =
+            EstimateSeries::new(Measurand::HeartRateBpm, series_1hz(0, 300, synth)).unwrap();
         let result = align(&estimate, &reference, &cfg_default()).unwrap();
         assert_eq!(result.offset_ms, 0);
         assert!(result.peak_ncc > 0.999);
@@ -1494,12 +1495,9 @@ mod tests {
         // Estimate device stamps events 7 s early: an estimate sample at
         // its own clock time t carries the reference value at t + 7 s, so
         // reference_time = estimate_time + 7000.
-        let reference = ReferenceSeries::new(
-            Measurand::HeartRateBpm,
-            device(),
-            series_1hz(0, 600, synth),
-        )
-        .unwrap();
+        let reference =
+            ReferenceSeries::new(Measurand::HeartRateBpm, device(), series_1hz(0, 600, synth))
+                .unwrap();
         let est_samples: Vec<ReferenceSample> = (0..600)
             .map(|i| ReferenceSample {
                 timestamp_ms: (i as i64) * 1000 - 7000,
@@ -1514,12 +1512,9 @@ mod tests {
 
     #[test]
     fn alignment_recovers_known_negative_offset() {
-        let reference = ReferenceSeries::new(
-            Measurand::HeartRateBpm,
-            device(),
-            series_1hz(0, 600, synth),
-        )
-        .unwrap();
+        let reference =
+            ReferenceSeries::new(Measurand::HeartRateBpm, device(), series_1hz(0, 600, synth))
+                .unwrap();
         let est_samples: Vec<ReferenceSample> = (0..600)
             .map(|i| ReferenceSample {
                 timestamp_ms: (i as i64) * 1000 + 11_000,
@@ -1537,16 +1532,11 @@ mod tests {
         let reference = ReferenceSeries::new(
             Measurand::BreathingRateBrpm,
             device(),
-            series_1hz(0, 60, |t| {
-                15.0 + (t / 20.0).sin()
-            }),
+            series_1hz(0, 60, |t| 15.0 + (t / 20.0).sin()),
         )
         .unwrap();
-        let estimate = EstimateSeries::new(
-            Measurand::HeartRateBpm,
-            series_1hz(0, 60, synth),
-        )
-        .unwrap();
+        let estimate =
+            EstimateSeries::new(Measurand::HeartRateBpm, series_1hz(0, 60, synth)).unwrap();
         let err = align(&estimate, &reference, &cfg_default()).unwrap_err();
         assert!(matches!(err, GroundTruthError::MeasurandMismatch { .. }));
     }
@@ -1554,17 +1544,11 @@ mod tests {
     #[test]
     fn alignment_rejects_insufficient_overlap() {
         // Series 10 minutes apart with a ±30 s window: no lag overlaps.
-        let reference = ReferenceSeries::new(
-            Measurand::HeartRateBpm,
-            device(),
-            series_1hz(0, 60, synth),
-        )
-        .unwrap();
-        let estimate = EstimateSeries::new(
-            Measurand::HeartRateBpm,
-            series_1hz(600_000, 60, synth),
-        )
-        .unwrap();
+        let reference =
+            ReferenceSeries::new(Measurand::HeartRateBpm, device(), series_1hz(0, 60, synth))
+                .unwrap();
+        let estimate =
+            EstimateSeries::new(Measurand::HeartRateBpm, series_1hz(600_000, 60, synth)).unwrap();
         let err = align(&estimate, &reference, &cfg_default()).unwrap_err();
         assert!(matches!(err, GroundTruthError::InsufficientOverlap { .. }));
     }
@@ -1577,28 +1561,19 @@ mod tests {
             series_1hz(0, 60, |_| 70.0),
         )
         .unwrap();
-        let estimate = EstimateSeries::new(
-            Measurand::HeartRateBpm,
-            series_1hz(0, 60, |_| 70.0),
-        )
-        .unwrap();
+        let estimate =
+            EstimateSeries::new(Measurand::HeartRateBpm, series_1hz(0, 60, |_| 70.0)).unwrap();
         let err = align(&estimate, &reference, &cfg_default()).unwrap_err();
         assert_eq!(err, GroundTruthError::ConstantSignal);
     }
 
     #[test]
     fn alignment_rejects_invalid_config() {
-        let reference = ReferenceSeries::new(
-            Measurand::HeartRateBpm,
-            device(),
-            series_1hz(0, 60, synth),
-        )
-        .unwrap();
-        let estimate = EstimateSeries::new(
-            Measurand::HeartRateBpm,
-            series_1hz(0, 60, synth),
-        )
-        .unwrap();
+        let reference =
+            ReferenceSeries::new(Measurand::HeartRateBpm, device(), series_1hz(0, 60, synth))
+                .unwrap();
+        let estimate =
+            EstimateSeries::new(Measurand::HeartRateBpm, series_1hz(0, 60, synth)).unwrap();
         let cfg = AlignmentConfig {
             grid_step_ms: 0,
             ..AlignmentConfig::default()
@@ -1821,22 +1796,14 @@ mod tests {
     fn agreement_rejects_disjoint_and_mismatched_series() {
         let (estimate, reference) = fixture_pair();
         // No overlap after a huge offset.
-        let err = AgreementReport::compute(
-            &estimate,
-            &reference,
-            1_000_000,
-            &agree_cfg(None),
-            scope(),
-        )
-        .unwrap_err();
+        let err =
+            AgreementReport::compute(&estimate, &reference, 1_000_000, &agree_cfg(None), scope())
+                .unwrap_err();
         assert!(matches!(err, GroundTruthError::InsufficientOverlap { .. }));
 
         // Measurand mismatch.
-        let breathing = EstimateSeries::new(
-            Measurand::BreathingRateBrpm,
-            series_1hz(0, 4, |_| 15.0),
-        )
-        .unwrap();
+        let breathing =
+            EstimateSeries::new(Measurand::BreathingRateBrpm, series_1hz(0, 4, |_| 15.0)).unwrap();
         let err = AgreementReport::compute(&breathing, &reference, 0, &agree_cfg(None), scope())
             .unwrap_err();
         assert!(matches!(err, GroundTruthError::MeasurandMismatch { .. }));
@@ -1953,7 +1920,12 @@ mod tests {
         // (reference_time = estimate_time + 5000).
         let mut store = VitalSignStore::new(1000);
         for i in 0..300 {
-            store.push(reading(i as f64, synth(i as f64 + 5.0), 15.0, VitalStatus::Valid));
+            store.push(reading(
+                i as f64,
+                synth(i as f64 + 5.0),
+                15.0,
+                VitalStatus::Valid,
+            ));
         }
         let ref_samples: Vec<ReferenceSample> = (0..300)
             .map(|i| ReferenceSample {

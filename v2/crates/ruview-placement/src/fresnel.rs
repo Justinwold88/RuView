@@ -113,6 +113,9 @@ mod tests {
 
     #[test]
     fn degenerate_link_has_zero_clearance() {
-        assert_eq!(link_clearance((1.0, 1.0), (1.0, 1.0), (1.0, 1.0), 0.125), 0.0);
+        assert_eq!(
+            link_clearance((1.0, 1.0), (1.0, 1.0), (1.0, 1.0), 0.125),
+            0.0
+        );
     }
 }

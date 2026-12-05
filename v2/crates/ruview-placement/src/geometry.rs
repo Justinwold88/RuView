@@ -39,7 +39,12 @@ impl Rect {
     /// Construct a rectangle. Validity is checked separately with [`Self::is_valid`].
     #[must_use]
     pub const fn new(min_x: f64, min_y: f64, max_x: f64, max_y: f64) -> Self {
-        Self { min_x, min_y, max_x, max_y }
+        Self {
+            min_x,
+            min_y,
+            max_x,
+            max_y,
+        }
     }
 
     /// True when every coordinate is finite and the rectangle is non-degenerate
@@ -70,7 +75,10 @@ impl Rect {
     /// Centre point `(x, y)`.
     #[must_use]
     pub fn center(&self) -> (f64, f64) {
-        ((self.min_x + self.max_x) / 2.0, (self.min_y + self.max_y) / 2.0)
+        (
+            (self.min_x + self.max_x) / 2.0,
+            (self.min_y + self.max_y) / 2.0,
+        )
     }
 }
 
@@ -104,7 +112,9 @@ impl FloorPlan {
     /// non-finite/inverted rectangles, non-finite walls, or over-limit counts.
     pub fn validate(&self) -> Result<(), PlacementError> {
         if !self.bounds.is_valid() {
-            return Err(PlacementError::InvalidRect { what: "space bounds" });
+            return Err(PlacementError::InvalidRect {
+                what: "space bounds",
+            });
         }
         if self.walls.len() > MAX_PLAN_WALLS {
             return Err(PlacementError::TooManyWalls {
@@ -120,12 +130,16 @@ impl FloorPlan {
         }
         for wall in &self.walls {
             if !wall.is_finite() {
-                return Err(PlacementError::NonFinite { what: "wall coordinate" });
+                return Err(PlacementError::NonFinite {
+                    what: "wall coordinate",
+                });
             }
         }
         for zone in &self.zones {
             if !zone.bounds.is_valid() {
-                return Err(PlacementError::InvalidRect { what: "zone bounds" });
+                return Err(PlacementError::InvalidRect {
+                    what: "zone bounds",
+                });
             }
         }
         Ok(())
@@ -139,11 +153,7 @@ impl FloorPlan {
         match target {
             Container::Space { id } if id == &self.space => Some(self.bounds),
             Container::Space { .. } => None,
-            Container::Zone { id } => self
-                .zones
-                .iter()
-                .find(|z| &z.id == id)
-                .map(|z| z.bounds),
+            Container::Zone { id } => self.zones.iter().find(|z| &z.id == id).map(|z| z.bounds),
         }
     }
 }

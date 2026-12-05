@@ -88,7 +88,10 @@ mod tests {
     fn cross_range_resolution_improves_with_longer_aperture() {
         let short = cross_range_resolution_m(5.0e9, 0.1, 2.0);
         let long = cross_range_resolution_m(5.0e9, 1.0, 2.0);
-        assert!(long < short, "10x longer aperture must give finer cross-range resolution");
+        assert!(
+            long < short,
+            "10x longer aperture must give finer cross-range resolution"
+        );
         // Exactly linear in 1/L.
         assert!((short / long - 10.0).abs() < 1e-9);
     }

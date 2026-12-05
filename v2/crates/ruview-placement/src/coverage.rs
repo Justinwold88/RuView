@@ -35,7 +35,10 @@ impl PlacedRadio {
     /// Construct a placed radio.
     #[must_use]
     pub const fn new(position: Point3, tx_power_dbm: f64) -> Self {
-        Self { position, tx_power_dbm }
+        Self {
+            position,
+            tx_power_dbm,
+        }
     }
 }
 
@@ -165,13 +168,19 @@ impl PlacementParams {
     pub fn validate(&self) -> Result<(), PlacementError> {
         let finite_pos = |v: f64| v.is_finite() && v > 0.0;
         if !finite_pos(self.wavelength_m) {
-            return Err(PlacementError::InvalidParameter { what: "wavelength_m must be > 0" });
+            return Err(PlacementError::InvalidParameter {
+                what: "wavelength_m must be > 0",
+            });
         }
         if !finite_pos(self.grid_step_m) {
-            return Err(PlacementError::InvalidParameter { what: "grid_step_m must be > 0" });
+            return Err(PlacementError::InvalidParameter {
+                what: "grid_step_m must be > 0",
+            });
         }
         if !finite_pos(self.candidate_step_m) {
-            return Err(PlacementError::InvalidParameter { what: "candidate_step_m must be > 0" });
+            return Err(PlacementError::InvalidParameter {
+                what: "candidate_step_m must be > 0",
+            });
         }
         if !(self.good_rssi_dbm.is_finite()
             && self.floor_rssi_dbm.is_finite()
@@ -182,9 +191,12 @@ impl PlacementParams {
             });
         }
         if !(self.coverage_threshold.is_finite() && self.coverage_threshold > 0.0) {
-            return Err(PlacementError::InvalidParameter { what: "coverage_threshold must be > 0" });
+            return Err(PlacementError::InvalidParameter {
+                what: "coverage_threshold must be > 0",
+            });
         }
-        if !(self.uncertainty_variance_ref_db2.is_finite() && self.uncertainty_variance_ref_db2 > 0.0)
+        if !(self.uncertainty_variance_ref_db2.is_finite()
+            && self.uncertainty_variance_ref_db2 > 0.0)
         {
             return Err(PlacementError::InvalidParameter {
                 what: "uncertainty_variance_ref_db2 must be > 0",
@@ -203,7 +215,9 @@ impl PlacementParams {
             || !p.reference_loss_db.is_finite()
             || !(p.shadowing_sigma_db.is_finite() && p.shadowing_sigma_db >= 0.0)
         {
-            return Err(PlacementError::InvalidParameter { what: "invalid propagation params" });
+            return Err(PlacementError::InvalidParameter {
+                what: "invalid propagation params",
+            });
         }
         Ok(())
     }
@@ -421,7 +435,9 @@ fn score_target(
         return TargetCoverage {
             target,
             phenomenon,
-            observability: Observability::Unknown { reason: ObservabilityUnknown::EmptyRegion },
+            observability: Observability::Unknown {
+                reason: ObservabilityUnknown::EmptyRegion,
+            },
             covered_fraction: 0.0,
             sample_count: 0,
             blind_spot: false,
@@ -433,7 +449,9 @@ fn score_target(
         return TargetCoverage {
             target,
             phenomenon,
-            observability: Observability::Unknown { reason: ObservabilityUnknown::NoLinks },
+            observability: Observability::Unknown {
+                reason: ObservabilityUnknown::NoLinks,
+            },
             covered_fraction: 0.0,
             sample_count: samples.len(),
             blind_spot: true,
@@ -466,7 +484,9 @@ fn score_target(
     let observability = if score.is_finite() && uncertainty.is_finite() {
         Observability::Known { score, uncertainty }
     } else {
-        Observability::Unknown { reason: ObservabilityUnknown::NonFinite }
+        Observability::Unknown {
+            reason: ObservabilityUnknown::NonFinite,
+        }
     };
 
     TargetCoverage {
@@ -516,7 +536,11 @@ pub fn score_placement(
         per_target.push(cov);
     }
 
-    let total_score = if weight > 0.0 { weighted_score / weight } else { 0.0 };
+    let total_score = if weight > 0.0 {
+        weighted_score / weight
+    } else {
+        0.0
+    };
 
     PlacementScore {
         total_score,

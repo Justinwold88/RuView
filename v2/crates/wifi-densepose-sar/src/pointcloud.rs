@@ -29,7 +29,10 @@ pub struct PointCloudPoint {
 ///
 /// `threshold_fraction` must be in `(0.0, 1.0]`. A typical value is
 /// `0.5` (a classic radar/SAR "half-power point" style threshold).
-pub fn extract_point_cloud(image: &ReflectivityImage, threshold_fraction: f64) -> Vec<PointCloudPoint> {
+pub fn extract_point_cloud(
+    image: &ReflectivityImage,
+    threshold_fraction: f64,
+) -> Vec<PointCloudPoint> {
     assert!(
         threshold_fraction > 0.0 && threshold_fraction <= 1.0,
         "threshold_fraction must be in (0, 1]"
@@ -42,7 +45,13 @@ pub fn extract_point_cloud(image: &ReflectivityImage, threshold_fraction: f64) -
     let threshold = peak * threshold_fraction;
 
     let mag_at = |i: i64, j: i64, k: i64| -> f64 {
-        if i < 0 || j < 0 || k < 0 || i as usize >= grid.nx || j as usize >= grid.ny || k as usize >= grid.nz {
+        if i < 0
+            || j < 0
+            || k < 0
+            || i as usize >= grid.nx
+            || j as usize >= grid.ny
+            || k as usize >= grid.nz
+        {
             return f64::NEG_INFINITY;
         }
         let linear = grid.linear_index(i as usize, j as usize, k as usize);
@@ -95,14 +104,20 @@ mod tests {
 
         let points = extract_point_cloud(&image, 0.5);
         assert!(!points.is_empty(), "must detect at least the true target");
-        let best = points.iter().max_by(|a, b| a.magnitude.partial_cmp(&b.magnitude).unwrap()).unwrap();
+        let best = points
+            .iter()
+            .max_by(|a, b| a.magnitude.partial_cmp(&b.magnitude).unwrap())
+            .unwrap();
         assert!(best.position.distance(&target.position) < 0.1);
     }
 
     #[test]
     fn empty_image_yields_no_points() {
         let grid = VoxelGrid::new(Point3::new(0.0, 0.0, 0.0), 0.1, 3, 3, 3);
-        let image = ReflectivityImage { grid, magnitude: vec![0.0; grid.len()] };
+        let image = ReflectivityImage {
+            grid,
+            magnitude: vec![0.0; grid.len()],
+        };
         assert!(extract_point_cloud(&image, 0.5).is_empty());
     }
 
@@ -110,7 +125,10 @@ mod tests {
     #[should_panic(expected = "threshold_fraction")]
     fn rejects_out_of_range_threshold() {
         let grid = VoxelGrid::new(Point3::new(0.0, 0.0, 0.0), 0.1, 2, 2, 2);
-        let image = ReflectivityImage { grid, magnitude: vec![1.0; grid.len()] };
+        let image = ReflectivityImage {
+            grid,
+            magnitude: vec![1.0; grid.len()],
+        };
         let _ = extract_point_cloud(&image, 1.5);
     }
 }

@@ -10,6 +10,8 @@ cog-pose-estimation
 homecore
 homecore-api
 homecore-assist
+homecore-automation
+homecore-hap
 homecore-migrate
 homecore-recorder
 homecore-server
@@ -23,6 +25,7 @@ ruview-counterfactual
 ruview-evidence
 ruview-fann-head
 ruview-fusion
+ruview-groundtruth
 ruview-hal
 ruview-infogain
 ruview-kernel
@@ -41,8 +44,10 @@ ruview-twin
 ruview-witness
 wifi-densepose-aether
 wifi-densepose-calibration
+wifi-densepose-cli
 wifi-densepose-core
 wifi-densepose-desktop
+wifi-densepose-engine
 wifi-densepose-mat
 wifi-densepose-mtk-bridge
 wifi-densepose-nn

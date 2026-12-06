@@ -81,9 +81,7 @@ impl AlignmentConfig {
         }
         let lag_steps = (self.max_lag_ms / self.grid_ms) as usize * 2 + 1;
         if lag_steps > MAX_LAG_STEPS {
-            return Err(GroundTruthError::LagWindowTooLarge {
-                max: MAX_LAG_STEPS,
-            });
+            return Err(GroundTruthError::LagWindowTooLarge { max: MAX_LAG_STEPS });
         }
         Ok(())
     }
@@ -244,10 +242,7 @@ pub(crate) fn paired_at(
         return (0, Vec::new());
     }
     // Estimate sampled on the grid; reference sampled at grid + offset.
-    let ref_grid: Vec<i64> = grid
-        .iter()
-        .map(|&g| g.saturating_add(offset))
-        .collect();
+    let ref_grid: Vec<i64> = grid.iter().map(|&g| g.saturating_add(offset)).collect();
     let est_r = resample(est, &est_times, &grid, cfg.max_gap_ms);
     let ref_r = resample(refs, &ref_times, &ref_grid, cfg.max_gap_ms);
 

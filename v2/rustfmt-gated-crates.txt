@@ -48,9 +48,11 @@ wifi-densepose-cli
 wifi-densepose-core
 wifi-densepose-desktop
 wifi-densepose-engine
+wifi-densepose-hardware
 wifi-densepose-mat
 wifi-densepose-mtk-bridge
 wifi-densepose-nn
+wifi-densepose-occworld-candle
 wifi-densepose-physics
 wifi-densepose-pointcloud
 wifi-densepose-privshield

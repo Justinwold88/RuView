@@ -289,7 +289,11 @@ impl CsiFrame {
         }
         if comp_bytes == 1 {
             let in_range = |v: i16| (i8::MIN as i16..=i8::MAX as i16).contains(&v);
-            if self.payload.iter().any(|(i, q)| !in_range(*i) || !in_range(*q)) {
+            if self
+                .payload
+                .iter()
+                .any(|(i, q)| !in_range(*i) || !in_range(*q))
+            {
                 return Err(CsiParseError::ToneValueOutOfRange);
             }
         }

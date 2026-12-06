@@ -727,7 +727,10 @@ impl ModelGateReport {
         if self.passed() {
             return "model release gates: PASS".to_string();
         }
-        let mut s = format!("model release gates: FAIL ({} issue(s))", self.failures.len());
+        let mut s = format!(
+            "model release gates: FAIL ({} issue(s))",
+            self.failures.len()
+        );
         for f in &self.failures {
             s.push_str("\n  - ");
             s.push_str(&f.to_string());
@@ -797,7 +800,11 @@ mod tests {
     #[test]
     fn issue_1521_norm_and_bias_match_the_review() {
         let h = issue_1521_head();
-        assert!((h.weight_norm() - 3.67).abs() < 1e-4, "norm {}", h.weight_norm());
+        assert!(
+            (h.weight_norm() - 3.67).abs() < 1e-4,
+            "norm {}",
+            h.weight_norm()
+        );
         assert!((h.bias() - 8.19).abs() < 1e-6);
         // Smallest achievable logit stays positive — the degenerate signature.
         assert!(h.min_logit_normalized() > 0.0);
@@ -808,7 +815,11 @@ mod tests {
         let h = issue_1521_head();
         let err = check_unreachable_boundary(&h).unwrap_err();
         match err {
-            GateFailure::UnreachableBoundary { min_logit, max_logit, .. } => {
+            GateFailure::UnreachableBoundary {
+                min_logit,
+                max_logit,
+                ..
+            } => {
                 assert!(min_logit > 0.0);
                 assert!(max_logit > 0.0);
             }
@@ -866,13 +877,8 @@ mod tests {
         assert!(check_class_balance(&h, &probe, DEFAULT_MAX_POSITIVE_RATE).is_ok());
 
         // With a baseline report supplied, the aggregate passes entirely.
-        let rep = EvaluationReport::synthetic(
-            SplitProtocol::CrossSubject,
-            "presence",
-            0.71,
-            0.50,
-        )
-        .unwrap();
+        let rep = EvaluationReport::synthetic(SplitProtocol::CrossSubject, "presence", 0.71, 0.50)
+            .unwrap();
         let gate = evaluate_linear_head(&h, Some(&rep));
         assert!(gate.passed(), "{}", gate.summary());
     }
@@ -906,13 +912,8 @@ mod tests {
     #[test]
     fn missing_baseline_fails_and_present_passes() {
         assert!(check_baseline(None).is_err());
-        let rep = EvaluationReport::synthetic(
-            SplitProtocol::CrossSubject,
-            "pck@0.2",
-            0.61,
-            0.41,
-        )
-        .unwrap();
+        let rep = EvaluationReport::synthetic(SplitProtocol::CrossSubject, "pck@0.2", 0.61, 0.41)
+            .unwrap();
         assert!(check_baseline(Some(&rep)).is_ok());
     }
 
@@ -947,7 +948,10 @@ mod tests {
 
     #[test]
     fn malformed_inputs_are_errors_not_panics() {
-        assert_eq!(LinearHead::new(vec![], 0.0).unwrap_err(), GateError::EmptyWeight);
+        assert_eq!(
+            LinearHead::new(vec![], 0.0).unwrap_err(),
+            GateError::EmptyWeight
+        );
         assert!(matches!(
             LinearHead::new(vec![f32::NAN], 0.0).unwrap_err(),
             GateError::NonFiniteParameter { .. }
@@ -971,7 +975,10 @@ mod tests {
         let h = healthy_head(); // dim 4
         assert!(matches!(
             h.logit(&[1.0, 2.0]).unwrap_err(),
-            GateError::ProbeDimMismatch { expected: 4, actual: 2 }
+            GateError::ProbeDimMismatch {
+                expected: 4,
+                actual: 2
+            }
         ));
     }
 
@@ -980,7 +987,11 @@ mod tests {
         let h = healthy_head();
         let probe = ProbeSet::sweep_for_head(&h, 16);
         for e in &probe.embeddings {
-            let n: f64 = e.iter().map(|&x| (x as f64) * (x as f64)).sum::<f64>().sqrt();
+            let n: f64 = e
+                .iter()
+                .map(|&x| (x as f64) * (x as f64))
+                .sum::<f64>()
+                .sqrt();
             assert!((n - 1.0).abs() < 1e-5, "norm {n}");
         }
     }

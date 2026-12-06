@@ -2,7 +2,9 @@
 //! synthetic, code-generated corpora (no dataset files are read or written).
 
 use criterion::{black_box, criterion_group, criterion_main, Criterion, Throughput};
-use wifi_densepose_train::dataset::widar::{encode_bfee_frame, parse_bfee_bytes, WIDAR_SUBCARRIERS};
+use wifi_densepose_train::dataset::widar::{
+    encode_bfee_frame, parse_bfee_bytes, WIDAR_SUBCARRIERS,
+};
 use wifi_densepose_train::protocols::leakage::LeakageAudit;
 use wifi_densepose_train::protocols::{SampleMeta, SplitPlan, SplitProtocol, SplitSide};
 

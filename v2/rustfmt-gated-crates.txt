@@ -43,6 +43,7 @@ ruview-track
 ruview-twin
 ruview-witness
 wifi-densepose-aether
+wifi-densepose-bfld
 wifi-densepose-calibration
 wifi-densepose-cli
 wifi-densepose-core

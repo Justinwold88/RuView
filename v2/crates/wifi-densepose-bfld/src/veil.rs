@@ -160,7 +160,11 @@ mod tests {
         let a = assess_default();
         assert!(a.energy_conserving, "veil must be energy-preserving");
         assert!(a.drives_to_chance, "shipped default must reach chance band");
-        assert!(a.throughput_ratio > 0.9, "throughput ratio {} too low", a.throughput_ratio);
+        assert!(
+            a.throughput_ratio > 0.9,
+            "throughput ratio {} too low",
+            a.throughput_ratio
+        );
     }
 
     #[test]

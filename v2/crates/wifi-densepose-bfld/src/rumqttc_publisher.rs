@@ -104,11 +104,10 @@ impl Publish for RumqttPublisher {
     type Error = rumqttc::ClientError;
 
     fn publish(&mut self, msg: &TopicMessage) -> Result<(), Self::Error> {
-        self.client
-            .publish(
-                &msg.topic,
-                msg.payload.as_bytes(),
-                PublishOptions::new(self.qos).retain(self.retain),
-            )
+        self.client.publish(
+            &msg.topic,
+            msg.payload.as_bytes(),
+            PublishOptions::new(self.qos).retain(self.retain),
+        )
     }
 }

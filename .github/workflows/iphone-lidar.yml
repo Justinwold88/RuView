@@ -1,6 +1,10 @@
 name: iPhone LiDAR integration
 
 on:
+  schedule:
+    # Weekly audit so npm advisories in the relay don't sit unnoticed between path changes.
+    - cron: '15 6 * * 1'
+  workflow_dispatch:
   push:
     branches: [main]
     paths:
@@ -45,6 +49,7 @@ jobs:
 
   ios:
     name: iOS 17 compile
+    if: github.event_name != 'schedule'
     runs-on: macos-15
     steps:
       - name: Checkout code

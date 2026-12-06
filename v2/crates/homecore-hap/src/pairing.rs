@@ -751,13 +751,19 @@ mod tests {
         let rendered = format!("{accessory:?}");
         assert!(rendered.contains("device_id"));
         assert!(rendered.contains("AA:BB:CC:DD:EE:FF"));
-        assert!(!rendered.contains("66"), "hex of 0x42 must not leak: {rendered}");
+        assert!(
+            !rendered.contains("66"),
+            "hex of 0x42 must not leak: {rendered}"
+        );
         assert_eq!(
             rendered,
             "StoredAccessory { device_id: \"AA:BB:CC:DD:EE:FF\", signing_seed: \"[REDACTED]\" }"
         );
 
-        let setup = StoredSetup { salt: [0x7a; 16], verifier: vec![0x13; 8] };
+        let setup = StoredSetup {
+            salt: [0x7a; 16],
+            verifier: vec![0x13; 8],
+        };
         assert_eq!(format!("{setup:?}"), "StoredSetup([REDACTED])");
 
         // The redaction must propagate through every derived-Debug container

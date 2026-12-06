@@ -198,10 +198,7 @@ impl AgreementReport {
         let grade = match estimate.provenance {
             DataProvenance::Synthetic => EvidenceGrade::Synthetic,
             DataProvenance::Real => {
-                let reproducer_ok = policy
-                    .reproducer
-                    .as_deref()
-                    .is_some_and(|r| !r.is_empty());
+                let reproducer_ok = policy.reproducer.as_deref().is_some_and(|r| !r.is_empty());
                 if reference.source.modality.is_independent_reference()
                     && n_pairs > 0
                     && coverage >= policy.min_coverage
@@ -258,18 +255,17 @@ impl AgreementReport {
     ) -> Result<EvidenceRecord, GroundTruthError> {
         let level = to_ledger_level(self.evidence_level);
         let record = match self.grade {
-            EvidenceGrade::Synthetic => {
-                EvidenceRecord::synthetic(context, metrics, timestamp_ns)?
-            }
+            EvidenceGrade::Synthetic => EvidenceRecord::synthetic(context, metrics, timestamp_ns)?,
             EvidenceGrade::Claimed => {
                 EvidenceRecord::claimed(context, metrics, level, timestamp_ns)?
             }
             EvidenceGrade::Measured => {
-                let reproducer = self.reproducer.as_deref().ok_or(
-                    GroundTruthError::GradeLevelConflict {
-                        reason: "measured report is missing its reproducer handle",
-                    },
-                )?;
+                let reproducer =
+                    self.reproducer
+                        .as_deref()
+                        .ok_or(GroundTruthError::GradeLevelConflict {
+                            reason: "measured report is missing its reproducer handle",
+                        })?;
                 EvidenceRecord::measured(context, metrics, level, reproducer, timestamp_ns)?
             }
         };

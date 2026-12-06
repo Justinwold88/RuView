@@ -66,9 +66,7 @@ mod series;
 mod source;
 
 pub use agreement::{AgreementMetrics, AgreementReport, EvidenceGrade, GradingPolicy};
-pub use align::{
-    estimate_alignment, Alignment, AlignmentConfig, MAX_GRID_POINTS, MAX_LAG_STEPS,
-};
+pub use align::{estimate_alignment, Alignment, AlignmentConfig, MAX_GRID_POINTS, MAX_LAG_STEPS};
 pub use autolabel::{
     auto_label, parse_recording_jsonl, AutoLabelConfig, AutoLabelOutput, CsiFrame,
     CsiWindowSummary, LabelledWindow, Occupancy, SkipReason, MAX_RECORDING_LINE_BYTES,
@@ -93,8 +91,8 @@ pub use ruview_ontology::EvidenceLevel;
 mod tests {
     use super::*;
     use ruview_evidence::{
-        AccuracyMetrics, EvidenceContext, EvidenceLedger, ProvenanceClass,
-        EvidenceLevel as LedgerLevel,
+        AccuracyMetrics, EvidenceContext, EvidenceLedger, EvidenceLevel as LedgerLevel,
+        ProvenanceClass,
     };
 
     fn src() -> ReferenceSource {
@@ -108,21 +106,23 @@ mod tests {
     }
 
     fn scope() -> SessionScope {
-        SessionScope::new(
-            1,
-            MotionState::Static,
-            LineOfSight::Los,
-            DistanceBand::Near,
+        SessionScope::new(1, MotionState::Static, LineOfSight::Los, DistanceBand::Near).unwrap()
+    }
+
+    fn measured_policy() -> GradingPolicy {
+        GradingPolicy::new(
+            0.5,
+            EvidenceLevel::L3,
+            Some("cargo test -p ruview-groundtruth".into()),
         )
         .unwrap()
     }
 
-    fn measured_policy() -> GradingPolicy {
-        GradingPolicy::new(0.5, EvidenceLevel::L3, Some("cargo test -p ruview-groundtruth".into()))
-            .unwrap()
-    }
-
-    fn scalar_series_est(measurand: Measurand, prov: DataProvenance, vals: &[(i64, f64)]) -> EstimateSeries {
+    fn scalar_series_est(
+        measurand: Measurand,
+        prov: DataProvenance,
+        vals: &[(i64, f64)],
+    ) -> EstimateSeries {
         let samples = vals
             .iter()
             .map(|&(t, v)| ReferenceObservation::scalar(t, v))
@@ -185,7 +185,11 @@ mod tests {
             .collect();
         let est = scalar_series_est(Measurand::HeartRateBpm, DataProvenance::Real, &est_vals);
         let refr = scalar_series_ref(Measurand::HeartRateBpm, &ref_vals);
-        let cfg = AlignmentConfig { grid_ms: 1000, max_lag_ms: 6000, max_gap_ms: 400 };
+        let cfg = AlignmentConfig {
+            grid_ms: 1000,
+            max_lag_ms: 6000,
+            max_gap_ms: 400,
+        };
         let a1 = estimate_alignment(&est, &refr, &cfg).unwrap();
         let a2 = estimate_alignment(&est, &refr, &cfg).unwrap();
         assert_eq!(a1, a2);
@@ -204,15 +208,24 @@ mod tests {
             Measurand::HeartRateBpm,
             &[(0, 12.0), (1000, 19.0), (2000, 33.0)],
         );
-        let cfg = AlignmentConfig { grid_ms: 1000, max_lag_ms: 0, max_gap_ms: 400 };
+        let cfg = AlignmentConfig {
+            grid_ms: 1000,
+            max_lag_ms: 0,
+            max_gap_ms: 400,
+        };
 
-        let report = AgreementReport::build(&est, &refr, scope(), &cfg, 2.5, &measured_policy())
-            .unwrap();
+        let report =
+            AgreementReport::build(&est, &refr, scope(), &cfg, 2.5, &measured_policy()).unwrap();
 
         assert_eq!(report.n_pairs, 3);
         assert!((report.coverage - 1.0).abs() < 1e-9);
         match report.metrics {
-            AgreementMetrics::Continuous { mae, rmse, bias, within_tolerance } => {
+            AgreementMetrics::Continuous {
+                mae,
+                rmse,
+                bias,
+                within_tolerance,
+            } => {
                 assert!((mae - 2.0).abs() < 1e-9); // (2+1+3)/3
                 assert!((rmse - (14.0f64 / 3.0).sqrt()).abs() < 1e-9); // sqrt((4+1+9)/3)
                 assert!((bias - (-4.0 / 3.0)).abs() < 1e-9); // (-2+1-3)/3
@@ -247,12 +260,17 @@ mod tests {
         )
         .unwrap();
         let refr = ReferenceSeries::new(
-            ReferenceSource::new(ReferenceModality::Camera, "cam-1", "RealSense", "labels").unwrap(),
+            ReferenceSource::new(ReferenceModality::Camera, "cam-1", "RealSense", "labels")
+                .unwrap(),
             Measurand::Presence,
             ref_samples,
         )
         .unwrap();
-        let cfg = AlignmentConfig { grid_ms: 1000, max_lag_ms: 0, max_gap_ms: 400 };
+        let cfg = AlignmentConfig {
+            grid_ms: 1000,
+            max_lag_ms: 0,
+            max_gap_ms: 400,
+        };
 
         let report =
             AgreementReport::build(&est, &refr, scope(), &cfg, 0.0, &measured_policy()).unwrap();
@@ -277,13 +295,17 @@ mod tests {
             Measurand::BreathingRateBrpm,
             &[(0, 12.0), (1000, 13.0), (2000, 12.5)],
         );
-        let cfg = AlignmentConfig { grid_ms: 1000, max_lag_ms: 0, max_gap_ms: 400 };
+        let cfg = AlignmentConfig {
+            grid_ms: 1000,
+            max_lag_ms: 0,
+            max_gap_ms: 400,
+        };
         let report =
             AgreementReport::build(&est, &refr, scope(), &cfg, 1.0, &measured_policy()).unwrap();
         assert_eq!(report.grade, EvidenceGrade::Measured);
 
-        let ctx = EvidenceContext::new("space-kitchen", "dev-esp32-A", "adult", "rf-model-v1")
-            .unwrap();
+        let ctx =
+            EvidenceContext::new("space-kitchen", "dev-esp32-A", "adult", "rf-model-v1").unwrap();
         let metrics = AccuracyMetrics {
             moving_recall: 0.9,
             stationary_recall: 0.95,
@@ -317,7 +339,11 @@ mod tests {
             Measurand::HeartRateBpm,
             &[(0, 60.0), (1000, 61.0), (2000, 62.0)],
         );
-        let cfg = AlignmentConfig { grid_ms: 1000, max_lag_ms: 0, max_gap_ms: 400 };
+        let cfg = AlignmentConfig {
+            grid_ms: 1000,
+            max_lag_ms: 0,
+            max_gap_ms: 400,
+        };
         let report =
             AgreementReport::build(&est, &refr, scope(), &cfg, 1.0, &measured_policy()).unwrap();
         // Synthetic input can never be MEASURED, regardless of coverage.
@@ -352,7 +378,11 @@ mod tests {
             Measurand::HeartRateBpm,
             &[(0, 70.0), (1000, 71.0), (2000, 72.0)],
         );
-        let cfg = AlignmentConfig { grid_ms: 1000, max_lag_ms: 0, max_gap_ms: 400 };
+        let cfg = AlignmentConfig {
+            grid_ms: 1000,
+            max_lag_ms: 0,
+            max_gap_ms: 400,
+        };
         // No reproducer => cannot be Measured even with a real reference.
         let policy = GradingPolicy::new(0.5, EvidenceLevel::L2, None).unwrap();
         let report = AgreementReport::build(&est, &refr, scope(), &cfg, 1.0, &policy).unwrap();
@@ -360,8 +390,8 @@ mod tests {
         assert_eq!(report.evidence_level, EvidenceLevel::L2);
         assert!(report.reproducer.is_none());
 
-        let ctx = EvidenceContext::new("space-kitchen", "dev-esp32-A", "adult", "rf-model-v1")
-            .unwrap();
+        let ctx =
+            EvidenceContext::new("space-kitchen", "dev-esp32-A", "adult", "rf-model-v1").unwrap();
         let metrics = AccuracyMetrics {
             moving_recall: 0.8,
             stationary_recall: 0.9,
@@ -385,11 +415,12 @@ mod tests {
             &[(0, 60.0), (1000, 61.0), (2000, 62.0), (3000, 63.0)],
         );
         // Reference has a single usable sample near t=0 and a distant gap.
-        let refr = scalar_series_ref(
-            Measurand::HeartRateBpm,
-            &[(0, 60.0), (9000, 99.0)],
-        );
-        let cfg = AlignmentConfig { grid_ms: 1000, max_lag_ms: 0, max_gap_ms: 400 };
+        let refr = scalar_series_ref(Measurand::HeartRateBpm, &[(0, 60.0), (9000, 99.0)]);
+        let cfg = AlignmentConfig {
+            grid_ms: 1000,
+            max_lag_ms: 0,
+            max_gap_ms: 400,
+        };
         let policy = GradingPolicy::new(0.9, EvidenceLevel::L3, Some("repro".into())).unwrap();
         let report = AgreementReport::build(&est, &refr, scope(), &cfg, 1.0, &policy).unwrap();
         assert!(report.coverage < 0.9);
@@ -409,7 +440,11 @@ mod tests {
             Measurand::HeartRateBpm,
             &[(1_000_000, 60.0), (1_001_000, 61.0)],
         );
-        let cfg = AlignmentConfig { grid_ms: 1000, max_lag_ms: 2000, max_gap_ms: 400 };
+        let cfg = AlignmentConfig {
+            grid_ms: 1000,
+            max_lag_ms: 2000,
+            max_gap_ms: 400,
+        };
         let report =
             AgreementReport::build(&est, &refr, scope(), &cfg, 1.0, &measured_policy()).unwrap();
         assert_eq!(report.n_pairs, 0);
@@ -428,13 +463,11 @@ mod tests {
             DistanceBand::Far,
         )
         .unwrap_err();
-        assert!(matches!(
-            err,
-            GroundTruthError::SubjectCountTooLarge { .. }
-        ));
+        assert!(matches!(err, GroundTruthError::SubjectCountTooLarge { .. }));
         // An empty-room session (0 subjects) is valid.
-        assert!(SessionScope::new(0, MotionState::Static, LineOfSight::Los, DistanceBand::Near)
-            .is_ok());
+        assert!(
+            SessionScope::new(0, MotionState::Static, LineOfSight::Los, DistanceBand::Near).is_ok()
+        );
     }
 
     #[test]
@@ -449,7 +482,10 @@ mod tests {
             ],
         )
         .unwrap_err();
-        assert!(matches!(err, GroundTruthError::NonMonotonic { index: 1, .. }));
+        assert!(matches!(
+            err,
+            GroundTruthError::NonMonotonic { index: 1, .. }
+        ));
 
         // Reading family mismatched to the measurand.
         let err = ReferenceSeries::new(
@@ -458,7 +494,10 @@ mod tests {
             vec![ReferenceObservation::label(0, "present")],
         )
         .unwrap_err();
-        assert!(matches!(err, GroundTruthError::ReadingKindMismatch { index: 0, .. }));
+        assert!(matches!(
+            err,
+            GroundTruthError::ReadingKindMismatch { index: 0, .. }
+        ));
 
         // Empty series.
         let err = ReferenceSeries::new(src(), Measurand::HeartRateBpm, vec![]).unwrap_err();
@@ -481,10 +520,7 @@ mod tests {
             DataProvenance::Real,
             &[(0, 60.0), (1000, 61.0)],
         );
-        let refr = scalar_series_ref(
-            Measurand::BreathingRateBrpm,
-            &[(0, 12.0), (1000, 13.0)],
-        );
+        let refr = scalar_series_ref(Measurand::BreathingRateBrpm, &[(0, 12.0), (1000, 13.0)]);
         let cfg = AlignmentConfig::default();
         let err = AgreementReport::build(&est, &refr, scope(), &cfg, 1.0, &measured_policy())
             .unwrap_err();
@@ -502,9 +538,15 @@ mod tests {
             Measurand::HeartRateBpm,
             &[(0, 12.0), (1000, 19.0), (2000, 33.0)],
         );
-        let cfg = AlignmentConfig { grid_ms: 1000, max_lag_ms: 0, max_gap_ms: 400 };
-        let r1 = AgreementReport::build(&est, &refr, scope(), &cfg, 2.5, &measured_policy()).unwrap();
-        let r2 = AgreementReport::build(&est, &refr, scope(), &cfg, 2.5, &measured_policy()).unwrap();
+        let cfg = AlignmentConfig {
+            grid_ms: 1000,
+            max_lag_ms: 0,
+            max_gap_ms: 400,
+        };
+        let r1 =
+            AgreementReport::build(&est, &refr, scope(), &cfg, 2.5, &measured_policy()).unwrap();
+        let r2 =
+            AgreementReport::build(&est, &refr, scope(), &cfg, 2.5, &measured_policy()).unwrap();
         assert_eq!(r1, r2);
     }
 
@@ -519,7 +561,11 @@ mod tests {
             Measurand::HeartRateBpm,
             &[(0, 12.0), (1000, 19.0), (2000, 33.0)],
         );
-        let cfg = AlignmentConfig { grid_ms: 1000, max_lag_ms: 0, max_gap_ms: 400 };
+        let cfg = AlignmentConfig {
+            grid_ms: 1000,
+            max_lag_ms: 0,
+            max_gap_ms: 400,
+        };
         let report =
             AgreementReport::build(&est, &refr, scope(), &cfg, 2.5, &measured_policy()).unwrap();
         let json = serde_json::to_string(&report).unwrap();
@@ -534,9 +580,7 @@ mod tests {
         assert_eq!(back.evidence_level, report.evidence_level);
         assert_eq!(back.metrics, report.metrics);
         assert_eq!(back.alignment.offset_ms, report.alignment.offset_ms);
-        assert!(
-            (back.alignment.score.unwrap() - report.alignment.score.unwrap()).abs() < 1e-9
-        );
+        assert!((back.alignment.score.unwrap() - report.alignment.score.unwrap()).abs() < 1e-9);
     }
 
     #[test]

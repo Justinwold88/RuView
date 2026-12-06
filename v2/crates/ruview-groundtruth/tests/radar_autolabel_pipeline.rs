@@ -63,7 +63,9 @@ fn synthetic_sessions_label_split_and_baseline() {
     assert_eq!(all[3].person_count, Some(2));
     assert_eq!(all[0].occupancy, Occupancy::Empty);
     // Radar-derived labels are never human ground truth.
-    assert!(all.iter().all(|w| w.evidence == ruview_groundtruth::EvidenceGrade::Claimed));
+    assert!(all
+        .iter()
+        .all(|w| w.evidence == ruview_groundtruth::EvidenceGrade::Claimed));
 
     let split = session_disjoint_split(&all, &["b"]).unwrap();
     let train: BTreeSet<_> = split.train.iter().map(|w| w.session.clone()).collect();

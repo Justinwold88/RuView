@@ -21,7 +21,11 @@ fn logger_output_parses_and_unverified_windows_are_unknown() {
     let cfg = RadarAdapterConfig::default();
     for (i, w) in windows.iter().enumerate() {
         let label = label_window(w, i, &cfg);
-        assert_eq!(label.status, LabelStatus::Unknown(UnknownReason::Unverified), "window {i}");
+        assert_eq!(
+            label.status,
+            LabelStatus::Unknown(UnknownReason::Unverified),
+            "window {i}"
+        );
     }
 }
 
@@ -33,7 +37,10 @@ fn verified_logger_windows_map_presence_and_keep_stale_unknown() {
     let mut absent = 0;
     let mut unknown = 0;
     for (i, w) in windows.iter_mut().enumerate() {
-        w.source = Some(RadarWindowSource { verified: true, simulated: false });
+        w.source = Some(RadarWindowSource {
+            verified: true,
+            simulated: false,
+        });
         let label = label_window(w, i, &cfg);
         match (label.status, label.presence) {
             (LabelStatus::Labelled, Some(true)) => present += 1,

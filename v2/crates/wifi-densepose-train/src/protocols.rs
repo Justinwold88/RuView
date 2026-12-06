@@ -181,19 +181,12 @@ impl SplitPlan {
         const DOMAIN_RANDOM: u64 = 0x524e444d; // "RNDM"
 
         let unit = match self.protocol {
-            SplitProtocol::CrossSubject => {
-                mix2(DOMAIN_SUBJECT, meta.subject_id as u64)
+            SplitProtocol::CrossSubject => mix2(DOMAIN_SUBJECT, meta.subject_id as u64),
+            SplitProtocol::CrossEnvironment => mix2(DOMAIN_ENVIRONMENT, meta.environment_id as u64),
+            SplitProtocol::CrossOrientation => mix2(DOMAIN_ORIENTATION, meta.orientation_id as u64),
+            SplitProtocol::RandomBaseline => {
+                mix2(mix2(DOMAIN_RANDOM, meta.recording_id), meta.window_index)
             }
-            SplitProtocol::CrossEnvironment => {
-                mix2(DOMAIN_ENVIRONMENT, meta.environment_id as u64)
-            }
-            SplitProtocol::CrossOrientation => {
-                mix2(DOMAIN_ORIENTATION, meta.orientation_id as u64)
-            }
-            SplitProtocol::RandomBaseline => mix2(
-                mix2(DOMAIN_RANDOM, meta.recording_id),
-                meta.window_index,
-            ),
         };
         let h = splitmix64(unit ^ splitmix64(self.seed));
 
@@ -307,7 +300,10 @@ mod tests {
         // and if the hash ever changes this test flags the compat break.
         let (_, te_a) = a.partition(&metas);
         let (_, te_b) = b.partition(&metas);
-        assert_ne!(te_a, te_b, "seeds 1 and 2 should hold out different subjects");
+        assert_ne!(
+            te_a, te_b,
+            "seeds 1 and 2 should hold out different subjects"
+        );
     }
 
     #[test]
@@ -372,8 +368,16 @@ mod tests {
     #[test]
     fn protocol_claims_match_semantics() {
         assert!(SplitProtocol::CrossSubject.claims().subject_disjoint);
-        assert!(SplitProtocol::CrossEnvironment.claims().environment_disjoint);
-        assert!(SplitProtocol::CrossOrientation.claims().orientation_disjoint);
+        assert!(
+            SplitProtocol::CrossEnvironment
+                .claims()
+                .environment_disjoint
+        );
+        assert!(
+            SplitProtocol::CrossOrientation
+                .claims()
+                .orientation_disjoint
+        );
         let random = SplitProtocol::RandomBaseline.claims();
         assert!(!random.subject_disjoint);
         assert!(!random.environment_disjoint);

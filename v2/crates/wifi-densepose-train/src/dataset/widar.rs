@@ -1067,8 +1067,8 @@ mod tests {
 
     #[test]
     fn parses_full_widar_name() {
-        let m = parse_widar_path(Path::new("/data/room2/20181130/user1/user1-3-1-4-2-r5.dat"))
-            .unwrap();
+        let m =
+            parse_widar_path(Path::new("/data/room2/20181130/user1/user1-3-1-4-2-r5.dat")).unwrap();
         assert_eq!(
             m,
             WidarFileMeta {

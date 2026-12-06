@@ -172,7 +172,9 @@ impl MeanPoseBaseline {
     /// - [`ProtocolError::EmptyTrainingPoses`] when `train_poses` is empty.
     /// - [`ProtocolError::PoseShapeMismatch`] when poses disagree in shape.
     pub fn fit(train_poses: &[Array2<f32>]) -> Result<Self, ProtocolError> {
-        let first = train_poses.first().ok_or(ProtocolError::EmptyTrainingPoses)?;
+        let first = train_poses
+            .first()
+            .ok_or(ProtocolError::EmptyTrainingPoses)?;
         let shape = first.dim();
 
         let mut mean_pose = Array2::<f32>::zeros(shape);
@@ -246,11 +248,7 @@ impl MeanPoseBaseline {
     /// # Errors
     ///
     /// Same conditions as [`Self::mpjpe`].
-    pub fn pck_at(
-        &self,
-        test_poses: &[Array2<f32>],
-        threshold: f32,
-    ) -> Result<f64, ProtocolError> {
+    pub fn pck_at(&self, test_poses: &[Array2<f32>], threshold: f32) -> Result<f64, ProtocolError> {
         if test_poses.is_empty() {
             return Err(ProtocolError::EmptyTrainingPoses);
         }
@@ -477,7 +475,11 @@ mod tests {
 
     #[test]
     fn audit_passes_clean_cross_subject_split() {
-        let train = vec![meta(1, 1, 1, 0, 0), meta(1, 1, 1, 0, 1), meta(2, 1, 2, 1, 0)];
+        let train = vec![
+            meta(1, 1, 1, 0, 0),
+            meta(1, 1, 1, 0, 1),
+            meta(2, 1, 2, 1, 0),
+        ];
         let test = vec![meta(3, 1, 1, 2, 0), meta(3, 1, 1, 2, 1)];
         let pass = LeakageAudit::for_protocol(SplitProtocol::CrossSubject)
             .audit(&train, &test)
@@ -497,7 +499,10 @@ mod tests {
         let err = LeakageAudit::for_protocol(SplitProtocol::CrossSubject)
             .audit(&train, &test)
             .unwrap_err();
-        assert!(matches!(err, ProtocolError::SubjectOverlap { subject_id: 2 }));
+        assert!(matches!(
+            err,
+            ProtocolError::SubjectOverlap { subject_id: 2 }
+        ));
     }
 
     #[test]
@@ -640,14 +645,9 @@ mod tests {
 
     #[test]
     fn measured_requires_reproducer() {
-        let err = EvaluationReport::measured(
-            SplitProtocol::CrossSubject,
-            "pck@0.2",
-            0.61,
-            0.41,
-            "   ",
-        )
-        .unwrap_err();
+        let err =
+            EvaluationReport::measured(SplitProtocol::CrossSubject, "pck@0.2", 0.61, 0.41, "   ")
+                .unwrap_err();
         assert!(matches!(err, ProtocolError::MissingReproducer));
 
         let report = EvaluationReport::measured(
@@ -660,17 +660,18 @@ mod tests {
         .unwrap();
         assert_eq!(report.evidence.tag(), "MEASURED");
         assert_abs_diff_eq!(report.margin_over_baseline(), 0.2, epsilon = 1e-9);
-        assert!(report.summary().starts_with("[MEASURED] cross-subject pck@0.2"));
+        assert!(report
+            .summary()
+            .starts_with("[MEASURED] cross-subject pck@0.2"));
     }
 
     #[test]
     fn synthetic_and_claimed_tags() {
-        let s =
-            EvaluationReport::synthetic(SplitProtocol::CrossOrientation, "mpjpe", 0.1, 0.3)
-                .unwrap();
-        assert_eq!(s.evidence.tag(), "SYNTHETIC");
-        let c = EvaluationReport::claimed(SplitProtocol::CrossSubject, "pck@0.5", 0.9, 0.5)
+        let s = EvaluationReport::synthetic(SplitProtocol::CrossOrientation, "mpjpe", 0.1, 0.3)
             .unwrap();
+        assert_eq!(s.evidence.tag(), "SYNTHETIC");
+        let c =
+            EvaluationReport::claimed(SplitProtocol::CrossSubject, "pck@0.5", 0.9, 0.5).unwrap();
         assert_eq!(c.evidence.tag(), "CLAIMED");
     }
 

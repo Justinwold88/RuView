@@ -112,16 +112,24 @@ pub fn admit_task(engine: &PolicyEngine, task: &SensingTask) -> Result<()> {
         ));
     }
     if !(task.minimum_confidence.is_finite() && (0.0..=1.0).contains(&task.minimum_confidence)) {
-        return Err(UnifiedError::InvalidInput("minimum_confidence must be in [0,1]".into()));
+        return Err(UnifiedError::InvalidInput(
+            "minimum_confidence must be in [0,1]".into(),
+        ));
     }
     if !(task.requested_resolution_m.is_finite() && task.requested_resolution_m > 0.0) {
-        return Err(UnifiedError::InvalidInput("requested_resolution_m must be finite and > 0".into()));
+        return Err(UnifiedError::InvalidInput(
+            "requested_resolution_m must be finite and > 0".into(),
+        ));
     }
     if task.maximum_latency_ms == 0 {
-        return Err(UnifiedError::InvalidInput("maximum_latency_ms must be > 0".into()));
+        return Err(UnifiedError::InvalidInput(
+            "maximum_latency_ms must be > 0".into(),
+        ));
     }
     if task.modalities.is_empty() {
-        return Err(UnifiedError::InvalidInput("a sensing task must declare at least one modality".into()));
+        return Err(UnifiedError::InvalidInput(
+            "a sensing task must declare at least one modality".into(),
+        ));
     }
     if task.purpose == SensingPurpose::IdentityRecognition && task.consent_reference.is_none() {
         return Err(UnifiedError::PolicyDenied(
@@ -212,12 +220,19 @@ impl ActiveSensingPlanner {
     /// New planner with a priority threshold.
     #[must_use]
     pub fn new(priority_threshold: f64) -> Self {
-        Self { regions: Vec::new(), priority_threshold }
+        Self {
+            regions: Vec::new(),
+            priority_threshold,
+        }
     }
 
     /// Registers or replaces a region.
     pub fn upsert_region(&mut self, region: SpatialStateFreshness) {
-        if let Some(r) = self.regions.iter_mut().find(|r| r.region_id == region.region_id) {
+        if let Some(r) = self
+            .regions
+            .iter_mut()
+            .find(|r| r.region_id == region.region_id)
+        {
             *r = region;
         } else {
             self.regions.push(region);
@@ -469,7 +484,11 @@ mod tests {
     use crate::policy::PrivacyZone;
 
     fn zone(id: &str) -> SpatialZone {
-        SpatialZone { id: id.into(), min_m: [0.0; 3], max_m: [5.0, 4.0, 3.0] }
+        SpatialZone {
+            id: id.into(),
+            min_m: [0.0; 3],
+            max_m: [5.0, 4.0, 3.0],
+        }
     }
 
     fn engine_with(purposes: &[SensingPurpose]) -> PolicyEngine {
@@ -532,12 +551,19 @@ mod tests {
         planner.upsert_region(mk("storage", 0.01, 0.5, 1.0));
 
         let now = 10_000_000_000; // 10 s of staleness everywhere
-        let action = planner.next_action(now, RfModality::WifiCsi).expect("something stale");
-        assert_eq!(action.target_region.id, "emergency-exit", "highest priority wins");
+        let action = planner
+            .next_action(now, RfModality::WifiCsi)
+            .expect("something stale");
+        assert_eq!(
+            action.target_region.id, "emergency-exit",
+            "highest priority wins"
+        );
 
         // After observing it, the next-highest region is selected.
         planner.mark_observed("emergency-exit", now);
-        let action = planner.next_action(now, RfModality::WifiCsi).expect("next region");
+        let action = planner
+            .next_action(now, RfModality::WifiCsi)
+            .expect("next region");
         assert_eq!(action.target_region.id, "server-room");
     }
 
@@ -570,7 +596,9 @@ mod tests {
         }
         let uniform = 20 * 100;
         let reduction = 1.0 - actions as f64 / uniform as f64;
-        println!("AoI planner: {actions} observations vs {uniform} uniform ({reduction:.2} reduction)");
+        println!(
+            "AoI planner: {actions} observations vs {uniform} uniform ({reduction:.2} reduction)"
+        );
         assert!(
             reduction >= 0.70,
             "planner must cut sensing traffic by >= 70 % in sparse environments, got {reduction:.2}"
@@ -610,7 +638,9 @@ mod tests {
         moved.geometry_hash = 0xDEAD;
         assert!(group.can_fuse(&[ok("ap-1"), moved]).is_err());
         // A non-member reporting in ⇒ deny.
-        assert!(group.can_fuse(&[ok("ap-1"), ok("ap-2"), ok("rogue")]).is_err());
+        assert!(group
+            .can_fuse(&[ok("ap-1"), ok("ap-2"), ok("rogue")])
+            .is_err());
     }
 
     #[test]
@@ -624,19 +654,27 @@ mod tests {
             affected_zone_id: "lab".into(),
         };
         // Authorized purpose + supported state ⇒ receipt.
-        let receipt =
-            request_actuation(&engine, &ris, "beam-east", SensingPurpose::Presence, "ctl-1", 99)
-                .expect("authorized actuation");
+        let receipt = request_actuation(
+            &engine,
+            &ris,
+            "beam-east",
+            SensingPurpose::Presence,
+            "ctl-1",
+            99,
+        )
+        .expect("authorized actuation");
         assert_eq!(receipt.applied_state, "beam-east");
         assert_eq!(receipt.purpose, SensingPurpose::Presence);
 
         // Unsupported state ⇒ deny.
-        assert!(request_actuation(&engine, &ris, "beam-up", SensingPurpose::Presence, "c", 0)
-            .is_err());
+        assert!(
+            request_actuation(&engine, &ris, "beam-up", SensingPurpose::Presence, "c", 0).is_err()
+        );
         // Purpose not granted in the affected zone ⇒ deny (an RIS cannot be
         // steered to observe a zone for a purpose the zone never granted).
-        assert!(request_actuation(&engine, &ris, "beam-east", SensingPurpose::Vitals, "c", 0)
-            .is_err());
+        assert!(
+            request_actuation(&engine, &ris, "beam-east", SensingPurpose::Vitals, "c", 0).is_err()
+        );
     }
 
     #[test]
@@ -690,25 +728,36 @@ mod tests {
 
         for purpose in [SensingPurpose::Activity, SensingPurpose::Localization] {
             // P3 ceiling excluding identity: fine.
-            assert!(validate_representation(&rep(PrivacyClass::P3, &["identity"]), purpose).is_ok());
+            assert!(
+                validate_representation(&rep(PrivacyClass::P3, &["identity"]), purpose).is_ok()
+            );
             // Forgot to exclude identity: deny.
             assert!(validate_representation(&rep(PrivacyClass::P3, &[]), purpose).is_err());
             // Above the P3 ceiling: deny.
-            assert!(validate_representation(&rep(PrivacyClass::P4, &["identity"]), purpose).is_err());
+            assert!(
+                validate_representation(&rep(PrivacyClass::P4, &["identity"]), purpose).is_err()
+            );
         }
 
         for purpose in [SensingPurpose::Vitals, SensingPurpose::PoseTracking] {
             // P4 ceiling excluding identity: fine.
-            assert!(validate_representation(&rep(PrivacyClass::P4, &["identity"]), purpose).is_ok());
+            assert!(
+                validate_representation(&rep(PrivacyClass::P4, &["identity"]), purpose).is_ok()
+            );
             // Forgot to exclude identity: deny.
             assert!(validate_representation(&rep(PrivacyClass::P4, &[]), purpose).is_err());
             // Above the P4 ceiling: deny.
-            assert!(validate_representation(&rep(PrivacyClass::P5, &["identity"]), purpose).is_err());
+            assert!(
+                validate_representation(&rep(PrivacyClass::P5, &["identity"]), purpose).is_err()
+            );
         }
 
         // IdentityRecognition: P5 ceiling, nothing required to be excluded.
-        assert!(validate_representation(&rep(PrivacyClass::P5, &[]), SensingPurpose::IdentityRecognition)
-            .is_ok());
+        assert!(validate_representation(
+            &rep(PrivacyClass::P5, &[]),
+            SensingPurpose::IdentityRecognition
+        )
+        .is_ok());
         // Still bounded — no class exceeds P5, so exercise the lineage guard instead.
         let mut orphan = rep(PrivacyClass::P5, &[]);
         orphan.source_receipts.clear();

@@ -62,7 +62,9 @@ impl LinkGeometry {
     /// Euclidean TX→RX distance in metres.
     #[must_use]
     pub fn distance_m(&self) -> f64 {
-        let d: f64 = (0..3).map(|i| (self.tx_pos[i] - self.rx_pos[i]).powi(2)).sum();
+        let d: f64 = (0..3)
+            .map(|i| (self.tx_pos[i] - self.rx_pos[i]).powi(2))
+            .sum();
         d.sqrt()
     }
 }
@@ -82,7 +84,12 @@ pub struct CalibrationMeta {
 
 impl Default for CalibrationMeta {
     fn default() -> Self {
-        Self { clock_ppm: 20.0, phase_calibrated: false, gain_offset_db: 0.0, baseline_id: None }
+        Self {
+            clock_ppm: 20.0,
+            phase_calibrated: false,
+            gain_offset_db: 0.0,
+            baseline_id: None,
+        }
     }
 }
 
@@ -184,7 +191,9 @@ impl RfTensor {
             }
         }
         if data.iter().any(|z| !z.re.is_finite() || !z.im.is_finite()) {
-            return Err(UnifiedError::InvalidInput("non-finite complex sample".into()));
+            return Err(UnifiedError::InvalidInput(
+                "non-finite complex sample".into(),
+            ));
         }
         Ok(Self {
             modality,
@@ -275,7 +284,8 @@ impl RfTensor {
                 let mut acc = Complex64::new(0.0, 0.0);
                 for b in 0..n_bins {
                     for s in 0..n_snaps {
-                        let ang = 2.0 * std::f64::consts::PI
+                        let ang = 2.0
+                            * std::f64::consts::PI
                             * ((b * d) as f64 / n_bins as f64 - (s * v) as f64 / n_snaps as f64);
                         acc += self.data[[link, b, s]] * Complex64::new(ang.cos(), ang.sin());
                     }
@@ -292,11 +302,17 @@ mod tests {
     use super::*;
 
     fn link() -> LinkGeometry {
-        LinkGeometry { tx_pos: [0.0, 0.0, 1.0], rx_pos: [3.0, 4.0, 1.0] }
+        LinkGeometry {
+            tx_pos: [0.0, 0.0, 1.0],
+            rx_pos: [3.0, 4.0, 1.0],
+        }
     }
 
     fn valid_data(links: usize) -> Array3<Complex64> {
-        Array3::from_elem((links, CANONICAL_BINS, CANONICAL_SNAPSHOTS), Complex64::new(1.0, 0.0))
+        Array3::from_elem(
+            (links, CANONICAL_BINS, CANONICAL_SNAPSHOTS),
+            Complex64::new(1.0, 0.0),
+        )
     }
 
     fn build(data: Array3<Complex64>, links: Vec<LinkGeometry>) -> Result<RfTensor> {
@@ -336,7 +352,10 @@ mod tests {
         });
         let t = build(data, vec![link()]).expect("valid tensor");
         let map = t.delay_doppler_map(0).expect("map");
-        assert!((map[[d0, v0]] - 1.0).abs() < 1e-9, "peak must be unit at ({d0},{v0})");
+        assert!(
+            (map[[d0, v0]] - 1.0).abs() < 1e-9,
+            "peak must be unit at ({d0},{v0})"
+        );
         for d in 0..CANONICAL_BINS {
             for v in 0..CANONICAL_SNAPSHOTS {
                 if (d, v) != (d0, v0) {
@@ -344,7 +363,10 @@ mod tests {
                 }
             }
         }
-        assert!(t.delay_doppler_map(5).is_err(), "out-of-range link is a typed error");
+        assert!(
+            t.delay_doppler_map(5).is_err(),
+            "out-of-range link is a typed error"
+        );
     }
 
     #[test]
@@ -355,8 +377,10 @@ mod tests {
                 + 2.0 * std::f64::consts::PI * (s * 2) as f64 / CANONICAL_SNAPSHOTS as f64;
             let a2 = -2.0 * std::f64::consts::PI * (b * 11) as f64 / CANONICAL_BINS as f64
                 - 2.0 * std::f64::consts::PI * s as f64 / CANONICAL_SNAPSHOTS as f64;
-            Complex64::new(a1.cos() + 0.4 * a2.cos() + 0.01 * ((b * 7 + s) % 5) as f64,
-                           a1.sin() + 0.4 * a2.sin())
+            Complex64::new(
+                a1.cos() + 0.4 * a2.cos() + 0.01 * ((b * 7 + s) % 5) as f64,
+                a1.sin() + 0.4 * a2.sin(),
+            )
         });
         let t = build(data, vec![link()]).expect("valid tensor");
         let fast = t.delay_doppler_map(0).expect("separable");
@@ -385,7 +409,10 @@ mod tests {
     fn rejects_non_finite_sample() {
         let mut data = valid_data(1);
         data[[0, 3, 2]] = Complex64::new(f64::NAN, 0.0);
-        assert!(matches!(build(data, vec![link()]), Err(UnifiedError::InvalidInput(_))));
+        assert!(matches!(
+            build(data, vec![link()]),
+            Err(UnifiedError::InvalidInput(_))
+        ));
     }
 
     #[test]

@@ -46,8 +46,9 @@ fn bench_tokenizer(c: &mut Criterion) {
 
 fn bench_dft_plan_vs_naive(c: &mut Criterion) {
     use num_complex::Complex64;
-    let x: Vec<Complex64> =
-        (0..8).map(|i| Complex64::new((i as f64).sin(), (i as f64).cos())).collect();
+    let x: Vec<Complex64> = (0..8)
+        .map(|i| Complex64::new((i as f64).sin(), (i as f64).cos()))
+        .collect();
     let plan = DftPlan::new(8, 4);
     c.bench_function("dft8x4_naive", |b| {
         b.iter(|| std::hint::black_box(dft_magnitudes(&x, 4)));
@@ -69,7 +70,11 @@ fn populated_map(n_side: usize) -> GaussianMap {
                 0.9,
                 0,
                 600.0,
-                Provenance { device_id: "bench".into(), model_version: 1, synthetic: true },
+                Provenance {
+                    device_id: "bench".into(),
+                    model_version: 1,
+                    synthetic: true,
+                },
             )
             .expect("valid");
             map.insert(g);
@@ -173,11 +178,22 @@ fn bench_increment2_paths(c: &mut Criterion) {
         20e6,
         100.0,
         vec![1, 114, 12],
-        (0..n).map(|i| Complex64::new(1.0 + 0.01 * (i % 13) as f64, 0.001 * (i % 7) as f64)).collect(),
+        (0..n)
+            .map(|i| Complex64::new(1.0 + 0.01 * (i % 13) as f64, 0.001 * (i % 7) as f64))
+            .collect(),
         vec![true; n],
-        Some(Pose3 { position_m: [0.0, 0.0, 2.0], orientation: [1.0, 0.0, 0.0, 0.0] }),
-        Some(Pose3 { position_m: [4.0, 0.0, 2.0], orientation: [1.0, 0.0, 0.0, 0.0] }),
-        vec![AntennaElement { position_m: [0.0; 3], gain_dbi: 2.0 }],
+        Some(Pose3 {
+            position_m: [0.0, 0.0, 2.0],
+            orientation: [1.0, 0.0, 0.0, 0.0],
+        }),
+        Some(Pose3 {
+            position_m: [4.0, 0.0, 2.0],
+            orientation: [1.0, 0.0, 0.0, 0.0],
+        }),
+        vec![AntennaElement {
+            position_m: [0.0; 3],
+            gain_dbi: 2.0,
+        }],
         5_000_000,
         CalibrationState {
             phase_state: PhaseState::Raw,
@@ -186,7 +202,12 @@ fn bench_increment2_paths(c: &mut Criterion) {
             baseline_id: None,
             confidence: 0.8,
         },
-        SignalQuality { rssi_dbm: -45.0, noise_floor_dbm: -92.0, packet_loss: 0.02, interference: 0.05 },
+        SignalQuality {
+            rssi_dbm: -45.0,
+            noise_floor_dbm: -92.0,
+            packet_loss: 0.02,
+            interference: 0.05,
+        },
         FrameProvenance {
             class: ProvenanceClass::Measured,
             evidence: EvidenceLevel::L2Lab,
@@ -196,7 +217,10 @@ fn bench_increment2_paths(c: &mut Criterion) {
         },
     )
     .expect("valid frame");
-    let geo = vec![LinkGeometry { tx_pos: [0.0, 0.0, 2.0], rx_pos: [4.0, 0.0, 2.0] }];
+    let geo = vec![LinkGeometry {
+        tx_pos: [0.0, 0.0, 2.0],
+        rx_pos: [4.0, 0.0, 2.0],
+    }];
     c.bench_function("rfframe_to_canonical_114x12", |b| {
         b.iter(|| std::hint::black_box(frame.to_canonical(geo.clone()).unwrap()));
     });
@@ -207,10 +231,16 @@ fn bench_increment2_paths(c: &mut Criterion) {
         let steps: Vec<f64> = (0..40).map(|k| 2.402e9 + 1e6 * k as f64).collect();
         let phases: Vec<f64> = steps
             .iter()
-            .map(|f| (-4.0 * std::f64::consts::PI * f * 5.0 / c_light)
-                .rem_euclid(2.0 * std::f64::consts::PI))
+            .map(|f| {
+                (-4.0 * std::f64::consts::PI * f * 5.0 / c_light)
+                    .rem_euclid(2.0 * std::f64::consts::PI)
+            })
             .collect();
-        BleCsFrame { frequency_steps_hz: steps, phase_samples_rad: phases, round_trip_time_ns: Some(33.36) }
+        BleCsFrame {
+            frequency_steps_hz: steps,
+            phase_samples_rad: phases,
+            round_trip_time_ns: Some(33.36),
+        }
     };
     c.bench_function("ble_cs_range_40steps", |b| {
         b.iter(|| std::hint::black_box(ble_cs_range(&cs).unwrap()));
@@ -221,7 +251,11 @@ fn bench_increment2_paths(c: &mut Criterion) {
     for i in 0..200 {
         planner.upsert_region(SpatialStateFreshness {
             region_id: format!("r{i}"),
-            region: SpatialZone { id: format!("r{i}"), min_m: [0.0; 3], max_m: [5.0; 3] },
+            region: SpatialZone {
+                id: format!("r{i}"),
+                min_m: [0.0; 3],
+                max_m: [5.0; 3],
+            },
             last_observed_ns: (i as u64) * 1_000_000,
             expected_change_rate: 0.01 + (i % 7) as f64 * 0.05,
             uncertainty_growth_rate: 0.1,
@@ -230,9 +264,7 @@ fn bench_increment2_paths(c: &mut Criterion) {
         });
     }
     c.bench_function("aoi_planner_next_action_200regions", |b| {
-        b.iter(|| {
-            std::hint::black_box(planner.next_action(60_000_000_000, RfModality::WifiCsi))
-        });
+        b.iter(|| std::hint::black_box(planner.next_action(60_000_000_000, RfModality::WifiCsi)));
     });
 
     // Coherent fusion gate, 32 members.

@@ -329,8 +329,11 @@ impl RfFrameV2 {
                 self.native_shape.len()
             )));
         }
-        let (n_links, n_bins, n_snaps) =
-            (self.native_shape[0], self.native_shape[1], self.native_shape[2]);
+        let (n_links, n_bins, n_snaps) = (
+            self.native_shape[0],
+            self.native_shape[1],
+            self.native_shape[2],
+        );
         if links.len() != n_links {
             return Err(UnifiedError::ShapeMismatch(format!(
                 "geometry for {} links, frame has {n_links}",
@@ -385,7 +388,10 @@ impl RfFrameV2 {
             self.provenance.device_id.clone(),
             (1.0 - self.calibration.clock_ppm / 40.0).clamp(0.0, 1.0),
             uncertainty,
-            matches!(self.calibration.phase_state, PhaseState::Sanitized | PhaseState::Calibrated),
+            matches!(
+                self.calibration.phase_state,
+                PhaseState::Sanitized | PhaseState::Calibrated
+            ),
         )
     }
 }
@@ -435,7 +441,9 @@ impl SyntheticApertureSoundingDataset {
             )));
         }
         if directional_pdp.iter().any(|v| !v.is_finite() || *v < 0.0) {
-            return Err(UnifiedError::InvalidInput("PDP entries must be finite power".into()));
+            return Err(UnifiedError::InvalidInput(
+                "PDP entries must be finite power".into(),
+            ));
         }
         Ok(Self {
             frequency_range_hz,
@@ -454,7 +462,12 @@ mod tests {
     use crate::tensor::{CANONICAL_BINS, CANONICAL_SNAPSHOTS};
 
     fn quality() -> SignalQuality {
-        SignalQuality { rssi_dbm: -45.0, noise_floor_dbm: -92.0, packet_loss: 0.02, interference: 0.05 }
+        SignalQuality {
+            rssi_dbm: -45.0,
+            noise_floor_dbm: -92.0,
+            packet_loss: 0.02,
+            interference: 0.05,
+        }
     }
 
     fn calibration(phase: PhaseState) -> CalibrationState {
@@ -497,9 +510,18 @@ mod tests {
             shape,
             iq,
             mask,
-            Some(Pose3 { position_m: [0.0, 0.0, 2.0], orientation: [1.0, 0.0, 0.0, 0.0] }),
-            Some(Pose3 { position_m: [4.0, 0.0, 2.0], orientation: [1.0, 0.0, 0.0, 0.0] }),
-            vec![AntennaElement { position_m: [0.0; 3], gain_dbi: 2.0 }],
+            Some(Pose3 {
+                position_m: [0.0, 0.0, 2.0],
+                orientation: [1.0, 0.0, 0.0, 0.0],
+            }),
+            Some(Pose3 {
+                position_m: [4.0, 0.0, 2.0],
+                orientation: [1.0, 0.0, 0.0, 0.0],
+            }),
+            vec![AntennaElement {
+                position_m: [0.0; 3],
+                gain_dbi: 2.0,
+            }],
             5_000_000,
             calibration(PhaseState::Raw),
             quality(),
@@ -532,7 +554,11 @@ mod tests {
             )
         };
         // Synthetic above L0 is refused.
-        assert!(build(ProvenanceClass::Synthetic, EvidenceLevel::L3HeldOutValidation).is_err());
+        assert!(build(
+            ProvenanceClass::Synthetic,
+            EvidenceLevel::L3HeldOutValidation
+        )
+        .is_err());
         // Measured claiming L0 is refused.
         assert!(build(ProvenanceClass::Measured, EvidenceLevel::L0Simulation).is_err());
         // The two legal pairings work.
@@ -595,7 +621,10 @@ mod tests {
         let mask_before = f.valid_mask.clone();
 
         let t = f
-            .to_canonical(vec![LinkGeometry { tx_pos: [0.0, 0.0, 2.0], rx_pos: [4.0, 0.0, 2.0] }])
+            .to_canonical(vec![LinkGeometry {
+                tx_pos: [0.0, 0.0, 2.0],
+                rx_pos: [4.0, 0.0, 2.0],
+            }])
             .expect("derived view");
         assert_eq!(t.dims(), (1, CANONICAL_BINS, CANONICAL_SNAPSHOTS));
         assert!(t.data.iter().all(|z| z.re.is_finite() && z.im.is_finite()));
@@ -633,7 +662,10 @@ mod tests {
         )
         .expect("rank-1 frame is a valid native frame");
         assert!(flat
-            .to_canonical(vec![LinkGeometry { tx_pos: [0.0; 3], rx_pos: [1.0, 0.0, 0.0] }])
+            .to_canonical(vec![LinkGeometry {
+                tx_pos: [0.0; 3],
+                rx_pos: [1.0, 0.0, 0.0]
+            }])
             .is_err());
     }
 
@@ -641,7 +673,10 @@ mod tests {
     fn synthetic_aperture_profile_validates() {
         let ok = SyntheticApertureSoundingDataset::new(
             [3.0e9, 10.0e9],
-            vec![Pose3 { position_m: [0.0; 3], orientation: [1.0, 0.0, 0.0, 0.0] }],
+            vec![Pose3 {
+                position_m: [0.0; 3],
+                orientation: [1.0, 0.0, 0.0, 0.0],
+            }],
             vec![0.5; 8 * 16],
             [8, 16],
             "P3162-spherical",
@@ -650,7 +685,10 @@ mod tests {
         assert!(ok.is_ok());
         assert!(SyntheticApertureSoundingDataset::new(
             [10.0e9, 3.0e9], // unordered
-            vec![Pose3 { position_m: [0.0; 3], orientation: [1.0, 0.0, 0.0, 0.0] }],
+            vec![Pose3 {
+                position_m: [0.0; 3],
+                orientation: [1.0, 0.0, 0.0, 0.0]
+            }],
             vec![0.5; 4],
             [2, 2],
             "x",

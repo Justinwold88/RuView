@@ -51,14 +51,21 @@ pub fn enumerate_paths(
     // n ∈ {−1, 0, 1}; bounce count is |2n| for +, |2n−1| for −.
     for sx in [1i64, -1] {
         for nx in -1i64..=1 {
-            let bx = if sx == 1 { (2 * nx).unsigned_abs() } else { (2 * nx - 1).unsigned_abs() };
+            let bx = if sx == 1 {
+                (2 * nx).unsigned_abs()
+            } else {
+                (2 * nx - 1).unsigned_abs()
+            };
             if bx as usize > max_order {
                 continue;
             }
             for sy in [1i64, -1] {
                 for ny in -1i64..=1 {
-                    let by =
-                        if sy == 1 { (2 * ny).unsigned_abs() } else { (2 * ny - 1).unsigned_abs() };
+                    let by = if sy == 1 {
+                        (2 * ny).unsigned_abs()
+                    } else {
+                        (2 * ny - 1).unsigned_abs()
+                    };
                     if (bx + by) as usize > max_order {
                         continue;
                     }
@@ -159,7 +166,9 @@ mod tests {
 
     fn freqs() -> Vec<f64> {
         // 56 subcarriers over 20 MHz around 2.437 GHz.
-        (0..56).map(|k| 2.437e9 - 10e6 + 20e6 * k as f64 / 55.0).collect()
+        (0..56)
+            .map(|k| 2.437e9 - 10e6 + 20e6 * k as f64 / 55.0)
+            .collect()
     }
 
     #[test]
@@ -182,7 +191,11 @@ mod tests {
 
     #[test]
     fn channel_is_reciprocal() {
-        let people = vec![PersonSpec { start: [3.0, 2.0, 1.2], velocity: [0.4, 0.1, 0.0], rcs_m2: 0.5 }];
+        let people = vec![PersonSpec {
+            start: [3.0, 2.0, 1.2],
+            velocity: [0.4, 0.1, 0.0],
+            rcs_m2: 0.5,
+        }];
         let room = RoomSpec::new([8.0, 6.0, 3.0], Material::concrete(), people).unwrap();
         let a = [1.0, 1.0, 1.5];
         let b = [6.5, 4.2, 1.1];
@@ -190,7 +203,10 @@ mod tests {
         let fwd = synthesize_csi(&room, a, b, &freqs, 0.35);
         let rev = synthesize_csi(&room, b, a, &freqs, 0.35);
         for (x, y) in fwd.iter().zip(&rev) {
-            assert!((x - y).norm() < 1e-12, "H(a→b) must equal H(b→a): {x} vs {y}");
+            assert!(
+                (x - y).norm() < 1e-12,
+                "H(a→b) must equal H(b→a): {x} vs {y}"
+            );
         }
     }
 
@@ -202,13 +218,13 @@ mod tests {
         let paths = enumerate_paths(&room, tx, rx, 2.437e9, 0.0, 2);
 
         // Floor bounce (z = 0): mirror TX to z = −1.5; d = √(4² + 3²) = 5.
-        let floor = ((tx[0] - rx[0]).powi(2)
-            + (tx[1] - rx[1]).powi(2)
-            + (-tx[2] - rx[2]).powi(2))
-        .sqrt();
+        let floor =
+            ((tx[0] - rx[0]).powi(2) + (tx[1] - rx[1]).powi(2) + (-tx[2] - rx[2]).powi(2)).sqrt();
         assert!((floor - 5.0).abs() < 1e-12, "test geometry sanity");
         assert!(
-            paths.iter().any(|p| p.order == 1 && (p.distance_m - 5.0).abs() < 1e-12),
+            paths
+                .iter()
+                .any(|p| p.order == 1 && (p.distance_m - 5.0).abs() < 1e-12),
             "floor-bounce image path at exactly 5 m must exist"
         );
 
@@ -216,16 +232,22 @@ mod tests {
         assert!(
             paths
                 .iter()
-                .any(|p| p.order == 1 && (p.distance_m - 5.0).abs() < 1e-12
-                    && p.distance_m > 0.0),
+                .any(|p| p.order == 1 && (p.distance_m - 5.0).abs() < 1e-12 && p.distance_m > 0.0),
             "ceiling-bounce path must exist"
         );
 
         // Path count sanity: direct + 6 first-order + second-order set, all
         // with |Γ| > 0 for concrete.
-        assert!(paths.iter().filter(|p| p.order == 1).count() == 6, "6 first-order walls");
+        assert!(
+            paths.iter().filter(|p| p.order == 1).count() == 6,
+            "6 first-order walls"
+        );
         assert!(paths.iter().any(|p| p.order == 2));
-        assert_eq!(paths.iter().filter(|p| p.order == 0).count(), 1, "one direct path");
+        assert_eq!(
+            paths.iter().filter(|p| p.order == 0).count(),
+            1,
+            "one direct path"
+        );
     }
 
     #[test]
@@ -233,7 +255,11 @@ mod tests {
         // Person walking radially outward along the TX–RX bisector normal;
         // compare the residual (person-only) phase rotation between
         // snapshots against −2πf·Δd/c.
-        let person = PersonSpec { start: [4.0, 2.0, 1.2], velocity: [0.0, 0.8, 0.0], rcs_m2: 0.6 };
+        let person = PersonSpec {
+            start: [4.0, 2.0, 1.2],
+            velocity: [0.0, 0.8, 0.0],
+            rcs_m2: 0.6,
+        };
         let with_person =
             RoomSpec::new([8.0, 6.0, 3.0], Material::drywall(), vec![person]).unwrap();
         let empty = RoomSpec::new([8.0, 6.0, 3.0], Material::drywall(), vec![]).unwrap();
@@ -259,7 +285,8 @@ mod tests {
                     .sqrt();
                 d1 + d2
             };
-            let expected_dphi = -2.0 * std::f64::consts::PI * f[0] * (path_len(t1) - path_len(t0)) / C;
+            let expected_dphi =
+                -2.0 * std::f64::consts::PI * f[0] * (path_len(t1) - path_len(t0)) / C;
             // Compare on the unit circle (phases are mod 2π).
             let diff = (Complex64::from_polar(1.0, measured_dphi)
                 * Complex64::from_polar(1.0, -expected_dphi))

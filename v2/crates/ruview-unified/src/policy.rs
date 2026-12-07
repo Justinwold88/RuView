@@ -214,7 +214,11 @@ mod tests {
     use super::*;
 
     fn prov() -> Provenance {
-        Provenance { device_id: "esp32s3-a1".into(), model_version: 3, synthetic: false }
+        Provenance {
+            device_id: "esp32s3-a1".into(),
+            model_version: 3,
+            synthetic: false,
+        }
     }
 
     fn zone(purposes: &[SensingPurpose], identity: bool) -> PrivacyZone {
@@ -242,7 +246,9 @@ mod tests {
     #[test]
     fn unknown_zone_denies() {
         let boundary = TrustBoundary::new(PolicyEngine::new());
-        let err = boundary.export(event(SensingPurpose::Presence, 0), 0).unwrap_err();
+        let err = boundary
+            .export(event(SensingPurpose::Presence, 0), 0)
+            .unwrap_err();
         assert!(matches!(err, UnifiedError::PolicyDenied(_)));
     }
 
@@ -251,7 +257,9 @@ mod tests {
         let mut engine = PolicyEngine::new();
         engine.upsert_zone(zone(&[SensingPurpose::Presence], false));
         let boundary = TrustBoundary::new(engine);
-        assert!(boundary.export(event(SensingPurpose::Presence, 0), 0).is_ok());
+        assert!(boundary
+            .export(event(SensingPurpose::Presence, 0), 0)
+            .is_ok());
         assert!(matches!(
             boundary.export(event(SensingPurpose::Localization, 0), 0),
             Err(UnifiedError::PolicyDenied(_))
@@ -263,7 +271,10 @@ mod tests {
         // Granted in purposes but NOT explicitly enabled ⇒ deny.
         let mut engine = PolicyEngine::new();
         engine.upsert_zone(zone(
-            &[SensingPurpose::Presence, SensingPurpose::IdentityRecognition],
+            &[
+                SensingPurpose::Presence,
+                SensingPurpose::IdentityRecognition,
+            ],
             false,
         ));
         assert!(matches!(
@@ -272,13 +283,20 @@ mod tests {
         ));
         // Both factors present ⇒ allow.
         engine.upsert_zone(zone(
-            &[SensingPurpose::Presence, SensingPurpose::IdentityRecognition],
+            &[
+                SensingPurpose::Presence,
+                SensingPurpose::IdentityRecognition,
+            ],
             true,
         ));
-        assert!(engine.authorize("living-room", SensingPurpose::IdentityRecognition).is_ok());
+        assert!(engine
+            .authorize("living-room", SensingPurpose::IdentityRecognition)
+            .is_ok());
         // Explicit flag alone (purpose not granted) ⇒ still deny.
         engine.upsert_zone(zone(&[SensingPurpose::Presence], true));
-        assert!(engine.authorize("living-room", SensingPurpose::IdentityRecognition).is_err());
+        assert!(engine
+            .authorize("living-room", SensingPurpose::IdentityRecognition)
+            .is_err());
     }
 
     #[test]

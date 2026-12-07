@@ -38,7 +38,13 @@ pub struct SynthConfig {
 
 impl Default for SynthConfig {
     fn default() -> Self {
-        Self { seed: 0xC0FFEE, n_rooms: 8, windows_per_room: 24, links: 3, snapshot_dt_s: 0.05 }
+        Self {
+            seed: 0xC0FFEE,
+            n_rooms: 8,
+            windows_per_room: 24,
+            links: 3,
+            snapshot_dt_s: 0.05,
+        }
     }
 }
 
@@ -160,8 +166,7 @@ impl SynthGenerator {
                 // the room instead of walking out of it.
                 let t0 = (w % 6) as f64 * CANONICAL_SNAPSHOTS as f64 * self.cfg.snapshot_dt_s;
 
-                let mut data =
-                    Array3::zeros((self.cfg.links, CANONICAL_BINS, CANONICAL_SNAPSHOTS));
+                let mut data = Array3::zeros((self.cfg.links, CANONICAL_BINS, CANONICAL_SNAPSHOTS));
                 for (l, link) in links.iter().enumerate() {
                     let mut prev: Option<Vec<Complex64>> = None;
                     for s in 0..CANONICAL_SNAPSHOTS {
@@ -216,7 +221,11 @@ impl SynthGenerator {
                     key: PartitionKey {
                         room: format!("room-{room_idx}"),
                         day: format!("day-{}", w / (self.cfg.windows_per_room / 2).max(1)),
-                        person: if presence { person_id.clone() } else { "none".into() },
+                        person: if presence {
+                            person_id.clone()
+                        } else {
+                            "none".into()
+                        },
                         chipset: hw.chipset.clone(),
                         firmware: hw.firmware.clone(),
                         layout: hw.layout.clone(),
@@ -236,7 +245,13 @@ mod tests {
     use super::*;
 
     fn small_cfg(seed: u64) -> SynthConfig {
-        SynthConfig { seed, n_rooms: 3, windows_per_room: 6, links: 2, snapshot_dt_s: 0.05 }
+        SynthConfig {
+            seed,
+            n_rooms: 3,
+            windows_per_room: 6,
+            links: 2,
+            snapshot_dt_s: 0.05,
+        }
     }
 
     #[test]
@@ -253,10 +268,12 @@ mod tests {
         }
         // And a different seed gives a different corpus.
         let c = SynthGenerator::new(small_cfg(8)).generate();
-        assert!(a
+        assert!(a.iter().zip(&c).any(|(x, y)| x
+            .tensor
+            .data
             .iter()
-            .zip(&c)
-            .any(|(x, y)| x.tensor.data.iter().zip(y.tensor.data.iter()).any(|(u, v)| u != v)));
+            .zip(y.tensor.data.iter())
+            .any(|(u, v)| u != v)));
     }
 
     #[test]
@@ -268,18 +285,25 @@ mod tests {
             let mut acc = 0.0;
             for l in 0..links {
                 for b in 0..bins {
-                    let vals: Vec<f64> =
-                        (0..snaps).map(|s| w.tensor.data[[l, b, s]].norm()).collect();
+                    let vals: Vec<f64> = (0..snaps)
+                        .map(|s| w.tensor.data[[l, b, s]].norm())
+                        .collect();
                     let m = vals.iter().sum::<f64>() / snaps as f64;
                     acc += vals.iter().map(|v| (v - m).powi(2)).sum::<f64>() / snaps as f64;
                 }
             }
             acc / (links * bins) as f64
         };
-        let present: Vec<f64> =
-            corpus.iter().filter(|w| w.presence).map(temporal_energy).collect();
-        let absent: Vec<f64> =
-            corpus.iter().filter(|w| !w.presence).map(temporal_energy).collect();
+        let present: Vec<f64> = corpus
+            .iter()
+            .filter(|w| w.presence)
+            .map(temporal_energy)
+            .collect();
+        let absent: Vec<f64> = corpus
+            .iter()
+            .filter(|w| !w.presence)
+            .map(temporal_energy)
+            .collect();
         let mean = |v: &[f64]| v.iter().sum::<f64>() / v.len() as f64;
         assert!(
             mean(&present) > 5.0 * mean(&absent),

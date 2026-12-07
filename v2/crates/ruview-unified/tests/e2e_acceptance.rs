@@ -50,12 +50,21 @@ fn build_fixture() -> Fixture {
     })
     .generate();
     let tokenizer = RfTokenizer::new();
-    let windows: Vec<TokenizedWindow> =
-        corpus.iter().map(|w| tokenizer.tokenize(&w.tensor)).collect();
+    let windows: Vec<TokenizedWindow> = corpus
+        .iter()
+        .map(|w| tokenizer.tokenize(&w.tensor))
+        .collect();
     // d_model = 64 keeps the debug-profile test fast; the ≤1 % adapter
     // budget is checked against THIS backbone, not a larger one.
-    let cfg = EncoderConfig { d_model: 64, ..EncoderConfig::default() };
-    Fixture { corpus, windows, cfg }
+    let cfg = EncoderConfig {
+        d_model: 64,
+        ..EncoderConfig::default()
+    };
+    Fixture {
+        corpus,
+        windows,
+        cfg,
+    }
 }
 
 /// Pretrains on the training side only, trains a presence head on frozen
@@ -69,7 +78,12 @@ fn run_split(fx: &Fixture, split: &StrictSplit) -> (f64, f64, Vec<f64>, Vec<bool
     let report = pretrain(
         &mut encoder,
         &train_windows,
-        &PretrainConfig { mask_fraction: 0.25, lr: 0.03, epochs: 8, seed: 0x5EED },
+        &PretrainConfig {
+            mask_fraction: 0.25,
+            lr: 0.03,
+            epochs: 8,
+            seed: 0x5EED,
+        },
     );
     assert!(
         report.final_loss < report.initial_loss,
@@ -79,7 +93,11 @@ fn run_split(fx: &Fixture, split: &StrictSplit) -> (f64, f64, Vec<f64>, Vec<bool
     // Frozen encoder → environment-invariant content representation for
     // every window (presence is a cross-room task; the geometry-conditioned
     // `encode()` view is for localization-style heads).
-    let zs: Vec<Vec<f64>> = fx.windows.iter().map(|w| encoder.encode_content(w)).collect();
+    let zs: Vec<Vec<f64>> = fx
+        .windows
+        .iter()
+        .map(|w| encoder.encode_content(w))
+        .collect();
 
     // ≤1 % adapter on the frozen backbone.
     let mut head = PresenceHead::new(encoder.content_dim());
@@ -100,8 +118,14 @@ fn run_split(fx: &Fixture, split: &StrictSplit) -> (f64, f64, Vec<f64>, Vec<bool
     };
     let (train_p, train_l) = eval(&split.train);
     let (test_p, test_l) = eval(&split.test);
-    let known_f1 = f1_score(&train_p.iter().map(|p| *p > 0.5).collect::<Vec<_>>(), &train_l);
-    let held_f1 = f1_score(&test_p.iter().map(|p| *p > 0.5).collect::<Vec<_>>(), &test_l);
+    let known_f1 = f1_score(
+        &train_p.iter().map(|p| *p > 0.5).collect::<Vec<_>>(),
+        &train_l,
+    );
+    let held_f1 = f1_score(
+        &test_p.iter().map(|p| *p > 0.5).collect::<Vec<_>>(),
+        &test_l,
+    );
     (known_f1, held_f1, test_p, test_l)
 }
 
@@ -113,7 +137,10 @@ fn acceptance_pipeline_on_synthetic_worlds() {
     // ---- Gate 1: held-out ROOMS (rooms 6 and 7 never seen in any stage).
     let room_split = StrictSplit::holdout(&keys, PartitionDim::Room, &["room-6", "room-7"]);
     assert!(room_split.verify(&keys), "room split must be leak-free");
-    assert!(room_split.test.len() >= 30, "held-out set must be substantial");
+    assert!(
+        room_split.test.len() >= 30,
+        "held-out set must be substantial"
+    );
     let (known_f1, room_f1, test_p, test_l) = run_split(&fx, &room_split);
     println!("SYNTHETIC room-holdout: known F1 {known_f1:.4}, held-out F1 {room_f1:.4}");
     assert!(
@@ -179,7 +206,10 @@ fn edge_latency_budget_tokenize_plus_encode() {
     println!("edge latency tokenize+encode: p50 {p50} µs, p95 {p95} µs (debug profile)");
     // ADR-273 gate is 50 ms at p95 on edge hardware; even the unoptimized
     // debug profile must clear it with margin on a dev machine.
-    assert!(p95 < 50_000, "p95 latency {p95} µs exceeds the 50 ms budget");
+    assert!(
+        p95 < 50_000,
+        "p95 latency {p95} µs exceeds the 50 ms budget"
+    );
 }
 
 #[test]
@@ -226,12 +256,21 @@ fn outputs_leave_only_through_the_policy_boundary_fully_attributed() {
     // Compliant export passes and the payload is a typed verdict — the
     // BoundedEvent type has no variant that can carry RF samples, so raw
     // CSI export is unrepresentable, not merely forbidden.
-    let exported =
-        boundary.export(event.clone(), fx.corpus[0].tensor.timestamp_ns).expect("export ok");
+    let exported = boundary
+        .export(event.clone(), fx.corpus[0].tensor.timestamp_ns)
+        .expect("export ok");
     assert!(exported.uncertainty >= 0.0 && exported.uncertainty <= 1.0);
-    assert!(exported.provenance.synthetic, "synthetic provenance must survive export");
+    assert!(
+        exported.provenance.synthetic,
+        "synthetic provenance must survive export"
+    );
 
     // An ungranted purpose in the same zone is denied (fail-closed).
-    let denied = BoundedEvent { purpose: SensingPurpose::IdentityRecognition, ..event };
-    assert!(boundary.export(denied, fx.corpus[0].tensor.timestamp_ns).is_err());
+    let denied = BoundedEvent {
+        purpose: SensingPurpose::IdentityRecognition,
+        ..event
+    };
+    assert!(boundary
+        .export(denied, fx.corpus[0].tensor.timestamp_ns)
+        .is_err());
 }

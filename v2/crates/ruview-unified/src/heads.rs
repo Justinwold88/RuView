@@ -29,7 +29,10 @@ impl PresenceHead {
     /// the standard, deterministic choice).
     #[must_use]
     pub fn new(d_model: usize) -> Self {
-        Self { w: vec![0.0; d_model], b: 0.0 }
+        Self {
+            w: vec![0.0; d_model],
+            b: 0.0,
+        }
     }
 
     /// Parameter count.
@@ -101,7 +104,14 @@ impl ActivityHead {
         let v = (0..rank * d_model)
             .map(|i| 0.01 * ((i % 5) as f64 - 2.0))
             .collect();
-        Self { classes, rank, u, v, b: vec![0.0; classes], d_model }
+        Self {
+            classes,
+            rank,
+            u,
+            v,
+            b: vec![0.0; classes],
+            d_model,
+        }
     }
 
     /// Parameter count.
@@ -200,7 +210,11 @@ impl LocalizationHead {
     /// Zero-initialized (linear least squares; convex).
     #[must_use]
     pub fn new(d_model: usize) -> Self {
-        Self { w: vec![0.0; 3 * d_model], b: [0.0; 3], d_model }
+        Self {
+            w: vec![0.0; 3 * d_model],
+            b: [0.0; 3],
+            d_model,
+        }
     }
 
     /// Parameter count.
@@ -279,9 +293,20 @@ impl LowRankLinear {
     /// Deterministic small-value init (breaks U/V symmetry without RNG).
     #[must_use]
     pub fn new(d_in: usize, out: usize, rank: usize) -> Self {
-        let u = (0..out * rank).map(|i| 0.01 * ((i % 7) as f64 - 3.0)).collect();
-        let v = (0..rank * d_in).map(|i| 0.01 * ((i % 5) as f64 - 2.0)).collect();
-        Self { out, rank, d_in, u, v, b: vec![0.0; out] }
+        let u = (0..out * rank)
+            .map(|i| 0.01 * ((i % 7) as f64 - 3.0))
+            .collect();
+        let v = (0..rank * d_in)
+            .map(|i| 0.01 * ((i % 5) as f64 - 2.0))
+            .collect();
+        Self {
+            out,
+            rank,
+            d_in,
+            u,
+            v,
+            b: vec![0.0; out],
+        }
     }
 
     /// Parameter count.
@@ -325,8 +350,7 @@ impl LowRankLinear {
                 let mut dvx = vec![0.0; self.rank];
                 for o in 0..self.out {
                     let row = &self.u[o * self.rank..(o + 1) * self.rank];
-                    let pred = self.b[o]
-                        + row.iter().zip(&vx).map(|(a, b)| a * b).sum::<f64>();
+                    let pred = self.b[o] + row.iter().zip(&vx).map(|(a, b)| a * b).sum::<f64>();
                     let err = pred - y[o];
                     mse += err * err;
                     let scale = 2.0 * err / (self.out as f64 * n);
@@ -455,7 +479,9 @@ impl FactorizedPoseHead {
                 joint_sq[j] += d2;
             }
             let root = self.root.predict(&full_zs[i]);
-            root_sq += (0..3).map(|k| (root[k] - root_targets[i][k]).powi(2)).sum::<f64>();
+            root_sq += (0..3)
+                .map(|k| (root[k] - root_targets[i][k]).powi(2))
+                .sum::<f64>();
         }
         for j in 0..NUM_JOINTS {
             self.joint_residual_std_m[j] = (joint_sq[j] / n).sqrt();
@@ -505,8 +531,15 @@ impl AnomalyHead {
         assert!(normal_errors.len() >= 2, "need >= 2 calibration errors");
         let n = normal_errors.len() as f64;
         let mean = normal_errors.iter().sum::<f64>() / n;
-        let var = normal_errors.iter().map(|e| (e - mean).powi(2)).sum::<f64>() / (n - 1.0);
-        Self { mean, std: var.sqrt().max(1e-12) }
+        let var = normal_errors
+            .iter()
+            .map(|e| (e - mean).powi(2))
+            .sum::<f64>()
+            / (n - 1.0);
+        Self {
+            mean,
+            std: var.sqrt().max(1e-12),
+        }
     }
 
     /// Parameter count (two statistics).
@@ -536,7 +569,11 @@ mod tests {
         let presence = PresenceHead::new(d).param_count();
         let activity = ActivityHead::new(d, 4, 2).param_count();
         let localization = LocalizationHead::new(d).param_count();
-        let anomaly = AnomalyHead { mean: 0.0, std: 1.0 }.param_count();
+        let anomaly = AnomalyHead {
+            mean: 0.0,
+            std: 1.0,
+        }
+        .param_count();
 
         for (name, p) in [
             ("presence", presence),
@@ -553,7 +590,10 @@ mod tests {
         // The structured pose head is the largest adapter; its documented
         // budget is < 2 % of the backbone (ADR-281 §4).
         let pose = FactorizedPoseHead::new(enc.content_dim(), d, 2).param_count();
-        assert!(pose * 100 < backbone * 2, "pose head {pose} params vs 2 % of {backbone}");
+        assert!(
+            pose * 100 < backbone * 2,
+            "pose head {pose} params vs 2 % of {backbone}"
+        );
         println!(
             "backbone {backbone} params; heads: presence {presence}, activity {activity}, \
              localization {localization}, anomaly {anomaly} (budget < {}), pose {pose} (< 2 %)",
@@ -627,7 +667,9 @@ mod tests {
             .iter()
             .zip(&roots)
             .map(|(rel, root)| {
-                rel.iter().flat_map(|j| (0..3).map(move |k| j[k] + root[k])).collect()
+                rel.iter()
+                    .flat_map(|j| (0..3).map(move |k| j[k] + root[k]))
+                    .collect()
             })
             .collect();
         let mut monolithic = LowRankLinear::new(3, NUM_JOINTS * 3, 2);
@@ -640,10 +682,11 @@ mod tests {
         for i in 0..20 {
             let s = -1.0 + i as f64 / 10.0; // [-1, 1)
             let (c, f, rel, root) = sample(s, 6.0);
-            let truth: Vec<[f64; 3]> =
-                rel.iter().zip(std::iter::repeat(root)).map(|(j, r)| {
-                    [j[0] + r[0], j[1] + r[1], j[2] + r[2]]
-                }).collect();
+            let truth: Vec<[f64; 3]> = rel
+                .iter()
+                .zip(std::iter::repeat(root))
+                .map(|(j, r)| [j[0] + r[0], j[1] + r[1], j[2] + r[2]])
+                .collect();
 
             let pose = head.predict(&c, &f);
             let fact_abs = pose.absolute_joints_m();
@@ -658,14 +701,18 @@ mod tests {
 
             // ADR-273 acceptance item: every output carries uncertainty.
             assert!(pose.root_uncertainty_m.is_finite());
-            assert!(pose.joint_uncertainty_m.iter().all(|u| u.is_finite() && *u >= 0.0));
+            assert!(pose
+                .joint_uncertainty_m
+                .iter()
+                .all(|u| u.is_finite() && *u >= 0.0));
         }
         fact_err /= count;
         mono_err /= count;
-        println!(
-            "held-out room MPJPE: factorized {fact_err:.4} m vs monolithic {mono_err:.4} m"
+        println!("held-out room MPJPE: factorized {fact_err:.4} m vs monolithic {mono_err:.4} m");
+        assert!(
+            fact_err < 0.15,
+            "factorized head must generalize, MPJPE {fact_err}"
         );
-        assert!(fact_err < 0.15, "factorized head must generalize, MPJPE {fact_err}");
         assert!(
             mono_err > 1.5 * fact_err,
             "monolithic head must show the shortcut collapse: {mono_err} vs {fact_err}"
@@ -678,8 +725,9 @@ mod tests {
         for i in 0..n {
             let y = i % 2 == 0;
             let offset = if y { 1.0 } else { -1.0 };
-            let z: Vec<f64> =
-                (0..d).map(|k| offset * (0.5 + (k as f64 / d as f64)) + 0.1 * ((i * k) % 3) as f64).collect();
+            let z: Vec<f64> = (0..d)
+                .map(|k| offset * (0.5 + (k as f64 / d as f64)) + 0.1 * ((i * k) % 3) as f64)
+                .collect();
             zs.push(z);
             ys.push(y);
         }
@@ -691,7 +739,10 @@ mod tests {
         let (zs, ys) = separable_data(60, 16);
         let mut head = PresenceHead::new(16);
         let ce = head.train(&zs, &ys, 0.5, 200);
-        assert!(ce < 0.1, "cross-entropy should collapse on separable data, got {ce}");
+        assert!(
+            ce < 0.1,
+            "cross-entropy should collapse on separable data, got {ce}"
+        );
         let correct = zs
             .iter()
             .zip(&ys)
@@ -721,7 +772,12 @@ mod tests {
             .zip(&ys)
             .filter(|(z, &y)| {
                 let p = head.predict(z);
-                p.iter().enumerate().max_by(|a, b| a.1.partial_cmp(b.1).unwrap()).unwrap().0 == y
+                p.iter()
+                    .enumerate()
+                    .max_by(|a, b| a.1.partial_cmp(b.1).unwrap())
+                    .unwrap()
+                    .0
+                    == y
             })
             .count() as f64
             / zs.len() as f64;
@@ -732,7 +788,10 @@ mod tests {
     fn anomaly_head_zscores_against_calibration() {
         let normal: Vec<f64> = (0..50).map(|i| 0.10 + 0.001 * (i % 7) as f64).collect();
         let head = AnomalyHead::calibrate(&normal);
-        assert!(head.score(0.103).abs() < 3.0, "in-distribution error must not alarm");
+        assert!(
+            head.score(0.103).abs() < 3.0,
+            "in-distribution error must not alarm"
+        );
         assert!(head.score(0.5) > 10.0, "gross error must alarm loudly");
     }
 }

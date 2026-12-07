@@ -57,10 +57,7 @@ impl<R: PluginRuntime> PluginRegistry<R> {
             }
         }
 
-        let result = self
-            .runtime
-            .load(id.clone(), manifest, plugin)
-            .await;
+        let result = self.runtime.load(id.clone(), manifest, plugin).await;
         let loaded = match result {
             Ok(loaded) => loaded,
             Err(error) => {
@@ -114,7 +111,10 @@ impl<R: PluginRuntime> PluginRegistry<R> {
     }
 
     /// Dispatch a state change in stable plugin-domain order.
-    pub async fn state_changed(&self, event: &StateChangedEventJson) -> Vec<(PluginId, PluginError)> {
+    pub async fn state_changed(
+        &self,
+        event: &StateChangedEventJson,
+    ) -> Vec<(PluginId, PluginError)> {
         let guard = self.plugins.read().await;
         let mut errors = Vec::new();
         for (id, plugin) in guard.iter() {

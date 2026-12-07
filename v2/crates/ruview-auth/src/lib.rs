@@ -82,8 +82,8 @@ pub mod pkce;
 #[cfg(feature = "login")]
 pub mod login;
 
-pub use jwks::{JwksCache, JwksError, JwksFetcher};
 #[cfg(feature = "ureq-transport")]
 pub use jwks::UreqFetcher;
+pub use jwks::{JwksCache, JwksError, JwksFetcher};
 pub use principal::{scope, Principal};
 pub use verify::{extract_bearer, verify_access_token, VerifierConfig, VerifyError};

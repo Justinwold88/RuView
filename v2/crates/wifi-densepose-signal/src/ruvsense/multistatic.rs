@@ -171,7 +171,9 @@ impl PhaseFusion {
                 Some(_) => {}
             }
         }
-        Self::Coherent { reference_id: first }
+        Self::Coherent {
+            reference_id: first,
+        }
     }
 
     /// Whether this cycle produced a phase vector.
@@ -627,8 +629,10 @@ impl MultistaticFuser {
         &self,
         node_frames: &[MultiBandCsiFrame],
         coherence_accept: f32,
-    ) -> std::result::Result<(FusedSensingFrame, super::fusion_quality::QualityScore), MultistaticError>
-    {
+    ) -> std::result::Result<
+        (FusedSensingFrame, super::fusion_quality::QualityScore),
+        MultistaticError,
+    > {
         use super::fusion_quality::{ContradictionFlag, EvidenceRef, FamilyId, QualityScore};
 
         let fused = self.fuse(node_frames)?;
@@ -663,8 +667,16 @@ impl MultistaticFuser {
         // --- Tolerated contradictions ---
         let mut contradiction_flags = Vec::new();
         if n_nodes > 1 {
-            let min_ts = node_frames.iter().map(|f| f.timestamp_us).min().unwrap_or(0);
-            let max_ts = node_frames.iter().map(|f| f.timestamp_us).max().unwrap_or(0);
+            let min_ts = node_frames
+                .iter()
+                .map(|f| f.timestamp_us)
+                .min()
+                .unwrap_or(0);
+            let max_ts = node_frames
+                .iter()
+                .map(|f| f.timestamp_us)
+                .max()
+                .unwrap_or(0);
             let spread_ns = (max_ts - min_ts).saturating_mul(1000);
             let soft_guard_ns = self.config.soft_guard_us.saturating_mul(1000);
             if spread_ns > soft_guard_ns {
@@ -714,8 +726,10 @@ impl MultistaticFuser {
         node_frames: &[MultiBandCsiFrame],
         calibrations: &[Option<super::fusion_quality::CalibrationId>],
         coherence_accept: f32,
-    ) -> std::result::Result<(FusedSensingFrame, super::fusion_quality::QualityScore), MultistaticError>
-    {
+    ) -> std::result::Result<
+        (FusedSensingFrame, super::fusion_quality::QualityScore),
+        MultistaticError,
+    > {
         use super::fusion_quality::{ContradictionFlag, EvidenceRef};
         let (fused, mut score) = self.fuse_scored(node_frames, coherence_accept)?;
 
@@ -749,7 +763,10 @@ impl MultistaticFuser {
             score.calibration_id = None;
             score
                 .contradiction_flags
-                .push(ContradictionFlag::CalibrationIdMismatch { expected: modal, disagreeing });
+                .push(ContradictionFlag::CalibrationIdMismatch {
+                    expected: modal,
+                    disagreeing,
+                });
         }
         Ok((fused, score))
     }
@@ -762,11 +779,7 @@ impl MultistaticFuser {
     ///
     /// On `CirError::UnsanitizedPhase` the CIR result is dropped and the
     /// frequency-domain coherence is returned unchanged (graceful fallback).
-    fn cir_gate_coherence(
-        &self,
-        freq_coherence: f32,
-        node_frames: &[MultiBandCsiFrame],
-    ) -> f32 {
+    fn cir_gate_coherence(&self, freq_coherence: f32, node_frames: &[MultiBandCsiFrame]) -> f32 {
         if !self.config.use_cir_gate {
             return freq_coherence;
         }
@@ -1146,7 +1159,10 @@ mod tests {
             .evidence_refs
             .iter()
             .any(|e| matches!(e, EvidenceRef::WeightEntropy { n_nodes: 2, .. })));
-        assert!(!score.forces_privacy_demotion(), "tight alignment ⇒ no demotion");
+        assert!(
+            !score.forces_privacy_demotion(),
+            "tight alignment ⇒ no demotion"
+        );
     }
 
     #[test]
@@ -1160,10 +1176,16 @@ mod tests {
         let f1 = make_node_frame(1, 26_000, 56, 1.0);
         let (_fused, score) = fuser.fuse_scored(&[f0, f1], 0.85).unwrap();
 
-        assert!(score.forces_privacy_demotion(), "loose alignment ⇒ demotion");
+        assert!(
+            score.forces_privacy_demotion(),
+            "loose alignment ⇒ demotion"
+        );
         assert!(matches!(
             score.contradiction_flags[0],
-            ContradictionFlag::TimestampMismatch { spread_ns: 25_000_000, soft_guard_ns: 20_000_000 }
+            ContradictionFlag::TimestampMismatch {
+                spread_ns: 25_000_000,
+                soft_guard_ns: 20_000_000
+            }
         ));
         // Penalized coherence is strictly below base when a contradiction fires.
         assert!(score.penalized_coherence() < score.base_coherence);
@@ -1234,7 +1256,7 @@ mod tests {
             (3, 27_000),
             (4, 12_500),
             (6, 33_300),
-            (9, 35_600),  // a nine-node fleet: 320 ms cycle
+            (9, 35_600), // a nine-node fleet: 320 ms cycle
             (13, 36_900),
         ] {
             let cfg = MultistaticConfig::for_tdm_schedule(slots, slot_us);
@@ -1325,7 +1347,11 @@ mod tests {
         let (_f, score) = fuser
             .fuse_scored_calibrated(&[f0, f1], &[Some(cal), Some(cal)], 0.85)
             .unwrap();
-        assert_eq!(score.calibration_id, Some(cal), "agreed calibration recorded");
+        assert_eq!(
+            score.calibration_id,
+            Some(cal),
+            "agreed calibration recorded"
+        );
         assert!(score
             .evidence_refs
             .iter()
@@ -1341,13 +1367,20 @@ mod tests {
         let f1 = make_node_frame(1, 1001, 56, 1.0);
         // Two nodes, DIFFERENT calibration epochs → mismatch.
         let (_f, score) = fuser
-            .fuse_scored_calibrated(&[f0, f1], &[Some(CalibrationId(1)), Some(CalibrationId(2))], 0.85)
+            .fuse_scored_calibrated(
+                &[f0, f1],
+                &[Some(CalibrationId(1)), Some(CalibrationId(2))],
+                0.85,
+            )
             .unwrap();
-        assert_eq!(score.calibration_id, None, "mismatch ⇒ no single calibration id");
-        assert!(score
-            .contradiction_flags
-            .iter()
-            .any(|c| matches!(c, ContradictionFlag::CalibrationIdMismatch { disagreeing: 1, .. })));
+        assert_eq!(
+            score.calibration_id, None,
+            "mismatch ⇒ no single calibration id"
+        );
+        assert!(score.contradiction_flags.iter().any(|c| matches!(
+            c,
+            ContradictionFlag::CalibrationIdMismatch { disagreeing: 1, .. }
+        )));
         assert!(score.forces_privacy_demotion(), "mismatch forces demotion");
     }
 
@@ -1631,11 +1664,7 @@ mod tests {
             // list has always meant "the i-th entry is node i". Preserved
             // exactly, so existing deployments are unaffected.
             let mut fuser = MultistaticFuser::new();
-            fuser.set_node_positions(vec![
-                [0.0, 0.0, 0.0],
-                [1.0, 0.0, 0.0],
-                [2.0, 0.0, 0.0],
-            ]);
+            fuser.set_node_positions(vec![[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [2.0, 0.0, 0.0]]);
             let frames = vec![
                 make_node_frame(0, 100, 56, 1.0),
                 make_node_frame(1, 101, 56, 1.0),
@@ -1857,28 +1886,43 @@ mod tests {
     fn placeholder_phase_is_never_combined() {
         let fuser = MultistaticFuser::new();
         let frames = [
-            with_reference(make_node_frame(0, 1000, 56, 1.0), PhaseReference::Unavailable),
-            with_reference(make_node_frame(1, 1001, 56, 1.1), PhaseReference::Unavailable),
+            with_reference(
+                make_node_frame(0, 1000, 56, 1.0),
+                PhaseReference::Unavailable,
+            ),
+            with_reference(
+                make_node_frame(1, 1001, 56, 1.1),
+                PhaseReference::Unavailable,
+            ),
         ];
         let fused = fuser.fuse(&frames).unwrap();
         assert_eq!(
             fused.phase_fusion,
             PhaseFusion::AmplitudeOnly(NonCoherentReason::PhaseUnavailable)
         );
-        assert!(fused.fused_phase.is_empty(), "placeholder phase must not be fused");
+        assert!(
+            fused.fused_phase.is_empty(),
+            "placeholder phase must not be fused"
+        );
         assert_eq!(fused.fused_amplitude.len(), 56);
     }
 
     #[test]
     fn independent_node_clocks_fall_back_to_amplitude_only() {
         let fuser = MultistaticFuser::new();
-        let frames = [make_node_frame(0, 1000, 56, 1.0), make_node_frame(1, 1001, 56, 1.1)];
+        let frames = [
+            make_node_frame(0, 1000, 56, 1.0),
+            make_node_frame(1, 1001, 56, 1.1),
+        ];
         let fused = fuser.fuse(&frames).unwrap();
         assert_eq!(
             fused.phase_fusion,
             PhaseFusion::AmplitudeOnly(NonCoherentReason::IndependentClocks)
         );
-        assert_eq!(fused.phase_fusion.reason().map(NonCoherentReason::as_str), Some("independent_clocks"));
+        assert_eq!(
+            fused.phase_fusion.reason().map(NonCoherentReason::as_str),
+            Some("independent_clocks")
+        );
         assert!(fused.fused_phase.is_empty());
     }
 
@@ -1887,7 +1931,10 @@ mod tests {
         let shared = PhaseReference::Shared { id: 7 };
         let frames = [
             with_reference(make_node_frame(0, 1000, 56, 1.0), shared),
-            with_reference(make_node_frame(1, 1001, 56, 1.0), PhaseReference::Unavailable),
+            with_reference(
+                make_node_frame(1, 1001, 56, 1.0),
+                PhaseReference::Unavailable,
+            ),
         ];
         assert_eq!(
             PhaseFusion::for_frames(&frames),
@@ -1898,8 +1945,14 @@ mod tests {
     #[test]
     fn mixed_shared_references_are_not_coherent() {
         let frames = [
-            with_reference(make_node_frame(0, 1000, 56, 1.0), PhaseReference::Shared { id: 1 }),
-            with_reference(make_node_frame(1, 1001, 56, 1.0), PhaseReference::Shared { id: 2 }),
+            with_reference(
+                make_node_frame(0, 1000, 56, 1.0),
+                PhaseReference::Shared { id: 1 },
+            ),
+            with_reference(
+                make_node_frame(1, 1001, 56, 1.0),
+                PhaseReference::Shared { id: 2 },
+            ),
         ];
         assert_eq!(
             PhaseFusion::for_frames(&frames),
@@ -1918,7 +1971,10 @@ mod tests {
             .map(|i| with_reference(make_node_frame(i, 1000 + u64::from(i), 56, 1.0), shared))
             .collect();
         let fused = fuser.fuse(&frames).unwrap();
-        assert_eq!(fused.phase_fusion, PhaseFusion::Coherent { reference_id: 42 });
+        assert_eq!(
+            fused.phase_fusion,
+            PhaseFusion::Coherent { reference_id: 42 }
+        );
         assert_eq!(fused.fused_phase.len(), 56);
         // Identical phases under one reference fuse back to themselves.
         let expected = &frames[0].channel_frames[0].phase;
@@ -1939,7 +1995,10 @@ mod tests {
     #[test]
     fn amplitude_fusion_is_unchanged_by_the_phase_gate() {
         let fuser = MultistaticFuser::new();
-        let local = [make_node_frame(0, 1000, 56, 1.0), make_node_frame(1, 1001, 56, 1.3)];
+        let local = [
+            make_node_frame(0, 1000, 56, 1.0),
+            make_node_frame(1, 1001, 56, 1.3),
+        ];
         let shared: Vec<MultiBandCsiFrame> = local
             .iter()
             .cloned()
@@ -1956,12 +2015,21 @@ mod tests {
         let on = MultistaticFuser::with_cir_canonical56();
         let off = MultistaticFuser::new();
         let frames = [
-            with_reference(make_node_frame(0, 1000, 56, 1.0), PhaseReference::Unavailable),
-            with_reference(make_node_frame(1, 1001, 56, 1.2), PhaseReference::Unavailable),
+            with_reference(
+                make_node_frame(0, 1000, 56, 1.0),
+                PhaseReference::Unavailable,
+            ),
+            with_reference(
+                make_node_frame(1, 1001, 56, 1.2),
+                PhaseReference::Unavailable,
+            ),
         ];
         let coh_on = on.fuse(&frames).unwrap().cross_node_coherence;
         let coh_off = off.fuse(&frames).unwrap().cross_node_coherence;
-        assert_eq!(coh_on, coh_off, "no CIR blend from a placeholder phase vector");
+        assert_eq!(
+            coh_on, coh_off,
+            "no CIR blend from a placeholder phase vector"
+        );
     }
 
     #[test]
@@ -1970,10 +2038,16 @@ mod tests {
         let off = MultistaticFuser::new();
         let frames = [
             with_reference(make_node_frame(0, 1000, 56, 1.0), PhaseReference::NodeLocal),
-            with_reference(make_node_frame(1, 1001, 56, 1.2), PhaseReference::Unavailable),
+            with_reference(
+                make_node_frame(1, 1001, 56, 1.2),
+                PhaseReference::Unavailable,
+            ),
         ];
         let coh_on = on.fuse(&frames).unwrap().cross_node_coherence;
         let coh_off = off.fuse(&frames).unwrap().cross_node_coherence;
-        assert_eq!(coh_on, coh_off, "no CIR blend when any cohort frame lacks phase");
+        assert_eq!(
+            coh_on, coh_off,
+            "no CIR blend when any cohort frame lacks phase"
+        );
     }
 }

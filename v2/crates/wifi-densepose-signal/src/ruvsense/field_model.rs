@@ -76,7 +76,9 @@ pub enum FieldModelError {
     /// Calibration window shorter than the intended wall-clock duration.
     /// A frame count alone cannot gate calibration: N nodes streaming in
     /// aggregate reach any frame target in 1/N of the intended window (#1756).
-    #[error("Calibration window too short: need {needed_s:.1}s of wall-clock time, got {got_s:.1}s")]
+    #[error(
+        "Calibration window too short: need {needed_s:.1}s of wall-clock time, got {got_s:.1}s"
+    )]
     InsufficientCalibrationDuration { needed_s: f64, got_s: f64 },
 
     /// Dimensionality mismatch between observation and baseline.
@@ -764,8 +766,7 @@ impl FieldModel {
         let modes = self.modes.as_mut().ok_or(FieldModelError::NotCalibrated)?;
         if modes.empty_room_residual_refinement_count != 0 {
             return Err(FieldModelError::InvalidConfig(
-                "the empty-room boundary already has its one permitted held-out refinement"
-                    .into(),
+                "the empty-room boundary already has its one permitted held-out refinement".into(),
             ));
         }
         if modes.empty_room_residual_energy_reference.len() + held_out_residuals.len()
@@ -779,20 +780,18 @@ impl FieldModel {
             .empty_room_residual_energy_threshold
             .ok_or(FieldModelError::NotCalibrated)?
             .max(EMPTY_ROOM_RESIDUAL_ENERGY_MAX);
-        let held_out_p95 = percentile_95(held_out_residuals.to_vec())
-            .ok_or(FieldModelError::NotCalibrated)?;
+        let held_out_p95 =
+            percentile_95(held_out_residuals.to_vec()).ok_or(FieldModelError::NotCalibrated)?;
         let proposed = held_out_p95 * EMPTY_ROOM_HELD_OUT_MARGIN;
-        let threshold_after = threshold_before
-            .max(proposed.min(threshold_before * EMPTY_ROOM_REFINEMENT_MAX_LIFT));
+        let threshold_after =
+            threshold_before.max(proposed.min(threshold_before * EMPTY_ROOM_REFINEMENT_MAX_LIFT));
 
         modes
             .empty_room_residual_energy_reference
             .extend_from_slice(held_out_residuals);
         modes
             .empty_room_residual_energy_reference
-            .sort_by(|left, right| {
-                left.partial_cmp(right).unwrap_or(std::cmp::Ordering::Equal)
-            });
+            .sort_by(|left, right| left.partial_cmp(right).unwrap_or(std::cmp::Ordering::Equal));
         modes.empty_room_residual_energy_threshold = Some(threshold_after);
         modes.empty_room_residual_refinement_count = 1;
 
@@ -1343,8 +1342,7 @@ impl FieldModel {
             .empty_room_residual_energy_threshold?
             .max(EMPTY_ROOM_RESIDUAL_ENERGY_MAX);
         let reference_window_count = modes.empty_room_residual_energy_reference.len();
-        let maturity = (reference_window_count as f64
-            / MIN_BACKGROUND_REFERENCE_WINDOWS as f64)
+        let maturity = (reference_window_count as f64 / MIN_BACKGROUND_REFERENCE_WINDOWS as f64)
             .clamp(0.0, 1.0);
         let reliable = reference_window_count >= 10
             && modes

@@ -13,12 +13,14 @@ homecore-assist
 homecore-automation
 homecore-hap
 homecore-migrate
+homecore-plugins
 homecore-recorder
 homecore-server
 nvsim
 nvsim-server
 ruview-active
 ruview-attest
+ruview-auth
 ruview-certify
 ruview-cognitum-spaces
 ruview-counterfactual

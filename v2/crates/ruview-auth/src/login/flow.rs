@@ -6,8 +6,8 @@ use std::time::Duration;
 
 use super::callback::{looks_headless, open_browser, CallbackServer};
 use super::client::{self, OAuthError};
-use crate::pkce;
 use super::store::{self, Session, StoreError};
+use crate::pkce;
 use crate::scope;
 
 /// How long to wait for the user to finish in the browser.
@@ -124,7 +124,8 @@ async fn browser_login<W: Write>(
     }
     let code = cb.code.ok_or(LoginError::Cancelled)?;
 
-    let token = client::exchange_code(http, &code, &req.code_verifier, &server.redirect_uri).await?;
+    let token =
+        client::exchange_code(http, &code, &req.code_verifier, &server.redirect_uri).await?;
     finish(opts, http, token, issuer, out)
 }
 
@@ -174,12 +175,8 @@ fn finish<W: Write>(
 ) -> Result<Session, LoginError> {
     let granted = token.scope.clone();
     let email = token.account_email.clone();
-    let session = Session::from_response(
-        opts.credentials_path.clone(),
-        http.clone(),
-        token,
-        issuer,
-    )?;
+    let session =
+        Session::from_response(opts.credentials_path.clone(), http.clone(), token, issuer)?;
 
     writeln!(out)?;
     match email {
@@ -236,6 +233,9 @@ mod tests {
         };
         let msg = e.to_string();
         assert!(msg.contains("aaa") && msg.contains("bbb"), "{msg}");
-        assert!(msg.contains("discarded"), "must say the login was refused: {msg}");
+        assert!(
+            msg.contains("discarded"),
+            "must say the login was refused: {msg}"
+        );
     }
 }

@@ -223,14 +223,27 @@ mod tests {
     #[test]
     fn authorize_url_targets_the_identity_origin_not_the_console() {
         // The console origin 405s POST /oauth/token (metaharness ADR-119).
-        let u = authorize_url("http://127.0.0.1:1/oauth/callback", "s", "c", "sensing:read");
-        assert!(u.starts_with("https://auth.cognitum.one/oauth/authorize"), "{u}");
+        let u = authorize_url(
+            "http://127.0.0.1:1/oauth/callback",
+            "s",
+            "c",
+            "sensing:read",
+        );
+        assert!(
+            u.starts_with("https://auth.cognitum.one/oauth/authorize"),
+            "{u}"
+        );
         assert!(!u.contains("dashboard.cognitum.one"));
     }
 
     #[test]
     fn authorize_url_carries_every_required_parameter() {
-        let u = authorize_url("http://127.0.0.1:1/oauth/callback", "st8", "chal", "sensing:read");
+        let u = authorize_url(
+            "http://127.0.0.1:1/oauth/callback",
+            "st8",
+            "chal",
+            "sensing:read",
+        );
         for expected in [
             "response_type=code",
             "client_id=ruview",
@@ -246,7 +259,12 @@ mod tests {
     fn a_multi_scope_request_is_url_encoded_not_truncated() {
         // The space in "sensing:read sensing:admin" must survive as %20/+.
         // Hand-formatting this is how a client silently requests one scope.
-        let u = authorize_url("http://127.0.0.1:1/oauth/callback", "s", "c", "sensing:read sensing:admin");
+        let u = authorize_url(
+            "http://127.0.0.1:1/oauth/callback",
+            "s",
+            "c",
+            "sensing:read sensing:admin",
+        );
         assert!(
             u.contains("scope=sensing%3Aread+sensing%3Aadmin")
                 || u.contains("scope=sensing%3Aread%20sensing%3Aadmin"),

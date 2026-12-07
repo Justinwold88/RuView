@@ -294,8 +294,7 @@ fn an_unrelated_iss_claim_does_not_change_the_outcome() {
     // cannot silently start failing tokens.
     let mut c = valid_claims();
     c["iss"] = json!("https://something.else.example");
-    verify(&sign(&c), scope::SENSING_READ)
-        .expect("issuer binding is the JWKS, not a claim");
+    verify(&sign(&c), scope::SENSING_READ).expect("issuer binding is the JWKS, not a claim");
 }
 
 #[test]

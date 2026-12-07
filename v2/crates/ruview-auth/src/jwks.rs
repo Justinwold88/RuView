@@ -157,9 +157,7 @@ impl JwksCache {
         // ---- Phase 1: answer from cache, holding the lock only to read. ----
         let (fresh, have_any, may_force, may_attempt, stale_fallback) = {
             let state = self.state.lock().expect("jwks cache poisoned");
-            let fresh = state
-                .fetched_at
-                .map_or(false, |at| at.elapsed() < self.ttl);
+            let fresh = state.fetched_at.map_or(false, |at| at.elapsed() < self.ttl);
             let cached = state.keys.get(kid).cloned();
             // A fresh cache that HAS the key is the overwhelmingly common path
             // and answers without touching anything else.
@@ -415,10 +413,7 @@ mod tests {
     #[test]
     fn rejects_a_document_with_no_usable_keys() {
         let rsa_only = r#"{"keys":[{"kty":"RSA","kid":"r1","n":"AQAB","e":"AQAB"}]}"#;
-        assert!(matches!(
-            parse_jwks(rsa_only),
-            Err(JwksError::NoUsableKeys)
-        ));
+        assert!(matches!(parse_jwks(rsa_only), Err(JwksError::NoUsableKeys)));
     }
 
     #[test]
@@ -434,7 +429,10 @@ mod tests {
 
     #[test]
     fn malformed_json_is_an_error_not_a_panic() {
-        assert!(matches!(parse_jwks("{not json"), Err(JwksError::Malformed(_))));
+        assert!(matches!(
+            parse_jwks("{not json"),
+            Err(JwksError::Malformed(_))
+        ));
     }
 
     #[test]

@@ -37,8 +37,8 @@
 //! |---------|---------|-------------|
 //! | `wasmtime` | off | Wasmtime Cranelift JIT runtime (P2) |
 
-pub mod error;
 pub mod discovery;
+pub mod error;
 pub mod host_abi;
 pub mod manifest;
 pub mod permissions;
@@ -50,10 +50,10 @@ pub mod verify;
 #[cfg(feature = "wasmtime")]
 pub mod wasmtime_runtime;
 
-pub use error::PluginError;
 pub use discovery::{discover_plugins, DiscoveredPlugin, DiscoveryLimits};
+pub use error::PluginError;
 pub use host_abi::{ConfigEntryJson, StateChangedEventJson};
-pub use manifest::{IotClass, IntegrationType, PluginManifest};
+pub use manifest::{IntegrationType, IotClass, PluginManifest};
 pub use permissions::PermissionSet;
 pub use plugin::{HomeCorePlugin, PluginId};
 pub use registry::PluginRegistry;

@@ -60,6 +60,7 @@ wifi-densepose-privshield
 wifi-densepose-rufield
 wifi-densepose-ruvector
 wifi-densepose-sar
+wifi-densepose-signal
 wifi-densepose-train
 wifi-densepose-vitals
 wifi-densepose-wasm

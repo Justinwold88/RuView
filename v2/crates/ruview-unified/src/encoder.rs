@@ -54,13 +54,23 @@ impl Linear {
     /// Xavier-initialized layer.
     #[must_use]
     pub fn new(rng: &mut ChaCha20Rng, rows: usize, cols: usize) -> Self {
-        Self { rows, cols, w: xavier_init(rng, rows, cols), b: vec![0.0; rows] }
+        Self {
+            rows,
+            cols,
+            w: xavier_init(rng, rows, cols),
+            b: vec![0.0; rows],
+        }
     }
 
     /// Zeroed layer with the same shape (gradient accumulator).
     #[must_use]
     pub fn zeros_like(&self) -> Self {
-        Self { rows: self.rows, cols: self.cols, w: vec![0.0; self.w.len()], b: vec![0.0; self.rows] }
+        Self {
+            rows: self.rows,
+            cols: self.cols,
+            w: vec![0.0; self.w.len()],
+            b: vec![0.0; self.rows],
+        }
     }
 
     /// `y = W·x + b`.
@@ -134,7 +144,11 @@ pub struct EncoderConfig {
 
 impl Default for EncoderConfig {
     fn default() -> Self {
-        Self { d_in: D_IN, d_pos: D_POS, d_model: 128 }
+        Self {
+            d_in: D_IN,
+            d_pos: D_POS,
+            d_model: 128,
+        }
     }
 }
 
@@ -149,7 +163,10 @@ pub struct WindowContext {
 
 impl From<&TokenizedWindow> for WindowContext {
     fn from(w: &TokenizedWindow) -> Self {
-        Self { age_s: w.age_s, geometry: w.geometry }
+        Self {
+            age_s: w.age_s,
+            geometry: w.geometry,
+        }
     }
 }
 
@@ -233,10 +250,14 @@ impl RfEncoder {
     /// `masked` lists token indices excluded from the context pool (empty at
     /// inference time).
     #[must_use]
-    pub fn forward(&self, tokens: &[RfToken], masked: &[usize], ctx: WindowContext) -> ForwardCache {
+    pub fn forward(
+        &self,
+        tokens: &[RfToken],
+        masked: &[usize],
+        ctx: WindowContext,
+    ) -> ForwardCache {
         let h_dim = self.cfg.d_model;
-        let unmasked: Vec<usize> =
-            (0..tokens.len()).filter(|i| !masked.contains(i)).collect();
+        let unmasked: Vec<usize> = (0..tokens.len()).filter(|i| !masked.contains(i)).collect();
         assert!(!unmasked.is_empty(), "cannot encode a fully masked window");
 
         let mut h = Vec::with_capacity(unmasked.len());
@@ -273,10 +294,18 @@ impl RfEncoder {
             .collect();
 
         let geo = self.wg.forward(&ctx.geometry);
-        let z: Vec<f64> =
-            (0..h_dim).map(|k| g[k] * gate[k] + geo[k]).collect();
+        let z: Vec<f64> = (0..h_dim).map(|k| g[k] * gate[k] + geo[k]).collect();
 
-        ForwardCache { unmasked, h, c, m, g, gate, z, ctx }
+        ForwardCache {
+            unmasked,
+            h,
+            c,
+            m,
+            g,
+            gate,
+            z,
+            ctx,
+        }
     }
 
     /// Inference entry point: encode a full window (nothing masked) into the
@@ -286,7 +315,8 @@ impl RfEncoder {
     /// prediction) where sensor pose is signal, not nuisance.
     #[must_use]
     pub fn encode(&self, window: &TokenizedWindow) -> Vec<f64> {
-        self.forward(&window.tokens, &[], WindowContext::from(window)).z
+        self.forward(&window.tokens, &[], WindowContext::from(window))
+            .z
     }
 
     /// Environment-invariant content representation
@@ -307,8 +337,9 @@ impl RfEncoder {
     #[must_use]
     pub fn encode_content(&self, window: &TokenizedWindow) -> Vec<f64> {
         let cache = self.forward(&window.tokens, &[], WindowContext::from(window));
-        let mut out: Vec<f64> =
-            (0..self.cfg.d_model).map(|k| cache.g[k] * cache.gate[k]).collect();
+        let mut out: Vec<f64> = (0..self.cfg.d_model)
+            .map(|k| cache.g[k] * cache.gate[k])
+            .collect();
         let n = window.tokens.len().max(1) as f64;
         let mut mean = vec![0.0; self.cfg.d_in];
         for t in &window.tokens {
@@ -346,7 +377,11 @@ mod tests {
                 for (k, v) in f.iter_mut().enumerate() {
                     *v = ((i * 31 + k * 7) % 13) as f64 / 13.0 - 0.5;
                 }
-                RfToken { features: f, link: 0, group: i }
+                RfToken {
+                    features: f,
+                    link: 0,
+                    group: i,
+                }
             })
             .collect()
     }
@@ -357,8 +392,14 @@ mod tests {
         let b = RfEncoder::new(EncoderConfig::default(), 42);
         assert_eq!(a.w1.w, b.w1.w);
         let tokens = toy_tokens(6);
-        let ctx = WindowContext { age_s: 0.1, geometry: [0.1; 6] };
-        assert_eq!(a.forward(&tokens, &[], ctx).z, b.forward(&tokens, &[], ctx).z);
+        let ctx = WindowContext {
+            age_s: 0.1,
+            geometry: [0.1; 6],
+        };
+        assert_eq!(
+            a.forward(&tokens, &[], ctx).z,
+            b.forward(&tokens, &[], ctx).z
+        );
     }
 
     #[test]
@@ -381,11 +422,32 @@ mod tests {
         // so two ages produce different z while geometry contribution stays.
         let e = RfEncoder::new(EncoderConfig::default(), 3);
         let tokens = toy_tokens(8);
-        let fresh = e.forward(&tokens, &[], WindowContext { age_s: 0.0, geometry: [0.2; 6] });
-        let stale = e.forward(&tokens, &[], WindowContext { age_s: 9.0, geometry: [0.2; 6] });
+        let fresh = e.forward(
+            &tokens,
+            &[],
+            WindowContext {
+                age_s: 0.0,
+                geometry: [0.2; 6],
+            },
+        );
+        let stale = e.forward(
+            &tokens,
+            &[],
+            WindowContext {
+                age_s: 9.0,
+                geometry: [0.2; 6],
+            },
+        );
         assert_ne!(fresh.z, stale.z);
         // Same age, different geometry ⇒ additive path shifts z.
-        let moved = e.forward(&tokens, &[], WindowContext { age_s: 0.0, geometry: [0.4; 6] });
+        let moved = e.forward(
+            &tokens,
+            &[],
+            WindowContext {
+                age_s: 0.0,
+                geometry: [0.4; 6],
+            },
+        );
         assert_ne!(fresh.z, moved.z);
     }
 
@@ -393,7 +455,10 @@ mod tests {
     fn masking_excludes_tokens_from_context() {
         let e = RfEncoder::new(EncoderConfig::default(), 5);
         let tokens = toy_tokens(8);
-        let ctx = WindowContext { age_s: 0.1, geometry: [0.0; 6] };
+        let ctx = WindowContext {
+            age_s: 0.1,
+            geometry: [0.0; 6],
+        };
         let full = e.forward(&tokens, &[], ctx);
         let masked = e.forward(&tokens, &[2, 5], ctx);
         assert_eq!(masked.unmasked.len(), 6);

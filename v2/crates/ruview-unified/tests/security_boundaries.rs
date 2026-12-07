@@ -16,9 +16,7 @@ use ruview_unified::control::{
     SensingTask, SpatialZone, TaskSufficientRepresentation,
 };
 use ruview_unified::gaussian::primitive::{Provenance, RfGaussian};
-use ruview_unified::policy::{
-    BoundedEvent, EventValue, PolicyEngine, PrivacyZone, SensingPurpose,
-};
+use ruview_unified::policy::{BoundedEvent, EventValue, PolicyEngine, PrivacyZone, SensingPurpose};
 use ruview_unified::tensor::{CalibrationMeta, LinkGeometry, RfModality, RfTensor};
 
 /// Arbitrary f64 including NaN, ±inf, subnormals — the values an attacker

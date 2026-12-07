@@ -152,9 +152,15 @@ impl RfGaussian {
         decay_tau_s: f64,
         provenance: Provenance,
     ) -> Result<Self> {
-        for v in position.iter().chain(scale.iter()).chain(orientation.iter()) {
+        for v in position
+            .iter()
+            .chain(scale.iter())
+            .chain(orientation.iter())
+        {
             if !v.is_finite() {
-                return Err(UnifiedError::InvalidInput("non-finite Gaussian field".into()));
+                return Err(UnifiedError::InvalidInput(
+                    "non-finite Gaussian field".into(),
+                ));
             }
         }
         // Physical plausibility bounds, not just positivity: a subnormal
@@ -164,13 +170,15 @@ impl RfGaussian {
         // kilometre-scale σ is equally meaningless indoors.
         const MIN_SCALE_M: f64 = 1e-6;
         const MAX_SCALE_M: f64 = 1e4;
-        if scale.iter().any(|s| !(*s >= MIN_SCALE_M && *s <= MAX_SCALE_M)) {
+        if scale
+            .iter()
+            .any(|s| !(*s >= MIN_SCALE_M && *s <= MAX_SCALE_M))
+        {
             return Err(UnifiedError::InvalidInput(format!(
                 "scale must be within [{MIN_SCALE_M}, {MAX_SCALE_M}] m, got {scale:?}"
             )));
         }
-        let norm =
-            orientation.iter().map(|q| q * q).sum::<f64>().sqrt();
+        let norm = orientation.iter().map(|q| q * q).sum::<f64>().sqrt();
         if norm < 1e-6 {
             return Err(UnifiedError::InvalidInput("degenerate quaternion".into()));
         }
@@ -223,9 +231,21 @@ impl RfGaussian {
     pub fn rotation(&self) -> [[f64; 3]; 3] {
         let [w, x, y, z] = self.orientation;
         [
-            [1.0 - 2.0 * (y * y + z * z), 2.0 * (x * y - w * z), 2.0 * (x * z + w * y)],
-            [2.0 * (x * y + w * z), 1.0 - 2.0 * (x * x + z * z), 2.0 * (y * z - w * x)],
-            [2.0 * (x * z - w * y), 2.0 * (y * z + w * x), 1.0 - 2.0 * (x * x + y * y)],
+            [
+                1.0 - 2.0 * (y * y + z * z),
+                2.0 * (x * y - w * z),
+                2.0 * (x * z + w * y),
+            ],
+            [
+                2.0 * (x * y + w * z),
+                1.0 - 2.0 * (x * x + z * z),
+                2.0 * (y * z - w * x),
+            ],
+            [
+                2.0 * (x * z - w * y),
+                2.0 * (y * z + w * x),
+                1.0 - 2.0 * (x * x + y * y),
+            ],
         ]
     }
 
@@ -254,7 +274,11 @@ impl RfGaussian {
     /// Unnormalized density `exp(-½·dᵀΣ⁻¹d)` at a point (1 at the centre).
     #[must_use]
     pub fn density_at(&self, p: [f64; 3]) -> f64 {
-        let d = [p[0] - self.position[0], p[1] - self.position[1], p[2] - self.position[2]];
+        let d = [
+            p[0] - self.position[0],
+            p[1] - self.position[1],
+            p[2] - self.position[2],
+        ];
         let si = self.inv_covariance();
         let mut q = 0.0;
         for i in 0..3 {
@@ -268,7 +292,11 @@ impl RfGaussian {
     /// Squared Mahalanobis distance of a point from this Gaussian.
     #[must_use]
     pub fn mahalanobis_sq(&self, p: [f64; 3]) -> f64 {
-        let d = [p[0] - self.position[0], p[1] - self.position[1], p[2] - self.position[2]];
+        let d = [
+            p[0] - self.position[0],
+            p[1] - self.position[1],
+            p[2] - self.position[2],
+        ];
         let si = self.inv_covariance();
         let mut q = 0.0;
         for i in 0..3 {
@@ -285,7 +313,11 @@ mod tests {
     use super::*;
 
     fn prov() -> Provenance {
-        Provenance { device_id: "test".into(), model_version: 1, synthetic: true }
+        Provenance {
+            device_id: "test".into(),
+            model_version: 1,
+            synthetic: true,
+        }
     }
 
     #[test]
@@ -303,12 +335,39 @@ mod tests {
         .expect("valid");
         assert!((g.orientation[0] - 1.0).abs() < 1e-12);
 
-        assert!(RfGaussian::new([0.0; 3], [0.0, 1.0, 1.0], [1.0, 0.0, 0.0, 0.0], 0.1, 0.5, 0, 60.0, prov())
-            .is_err());
-        assert!(RfGaussian::new([0.0; 3], [1.0; 3], [1.0, 0.0, 0.0, 0.0], -0.1, 0.5, 0, 60.0, prov())
-            .is_err());
-        assert!(RfGaussian::new([0.0; 3], [1.0; 3], [1.0, 0.0, 0.0, 0.0], 0.1, 1.5, 0, 60.0, prov())
-            .is_err());
+        assert!(RfGaussian::new(
+            [0.0; 3],
+            [0.0, 1.0, 1.0],
+            [1.0, 0.0, 0.0, 0.0],
+            0.1,
+            0.5,
+            0,
+            60.0,
+            prov()
+        )
+        .is_err());
+        assert!(RfGaussian::new(
+            [0.0; 3],
+            [1.0; 3],
+            [1.0, 0.0, 0.0, 0.0],
+            -0.1,
+            0.5,
+            0,
+            60.0,
+            prov()
+        )
+        .is_err());
+        assert!(RfGaussian::new(
+            [0.0; 3],
+            [1.0; 3],
+            [1.0, 0.0, 0.0, 0.0],
+            0.1,
+            1.5,
+            0,
+            60.0,
+            prov()
+        )
+        .is_err());
     }
 
     #[test]

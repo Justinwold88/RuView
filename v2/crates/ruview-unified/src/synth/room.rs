@@ -23,26 +23,38 @@ impl Material {
     /// Typical poured concrete (ITU-R P.2040 ballpark).
     #[must_use]
     pub fn concrete() -> Self {
-        Self { rel_permittivity: 5.3, conductivity_s_m: 0.073 }
+        Self {
+            rel_permittivity: 5.3,
+            conductivity_s_m: 0.073,
+        }
     }
 
     /// Gypsum drywall.
     #[must_use]
     pub fn drywall() -> Self {
-        Self { rel_permittivity: 2.9, conductivity_s_m: 0.016 }
+        Self {
+            rel_permittivity: 2.9,
+            conductivity_s_m: 0.016,
+        }
     }
 
     /// Window glass.
     #[must_use]
     pub fn glass() -> Self {
-        Self { rel_permittivity: 6.3, conductivity_s_m: 0.004 }
+        Self {
+            rel_permittivity: 6.3,
+            conductivity_s_m: 0.004,
+        }
     }
 
     /// Perfect absorber (anechoic) — kills all reflections; used by tests to
     /// isolate the direct path.
     #[must_use]
     pub fn absorber() -> Self {
-        Self { rel_permittivity: 1.0, conductivity_s_m: 0.0 }
+        Self {
+            rel_permittivity: 1.0,
+            conductivity_s_m: 0.0,
+        }
     }
 
     /// Complex relative permittivity at frequency `f`:
@@ -50,7 +62,10 @@ impl Material {
     #[must_use]
     pub fn complex_permittivity(&self, freq_hz: f64) -> Complex64 {
         let omega = 2.0 * std::f64::consts::PI * freq_hz;
-        Complex64::new(self.rel_permittivity, -self.conductivity_s_m / (omega * EPS0))
+        Complex64::new(
+            self.rel_permittivity,
+            -self.conductivity_s_m / (omega * EPS0),
+        )
     }
 
     /// Normal-incidence Fresnel amplitude reflection coefficient
@@ -124,7 +139,11 @@ impl RoomSpec {
                 )));
             }
         }
-        Ok(Self { size, wall_material, people })
+        Ok(Self {
+            size,
+            wall_material,
+            people,
+        })
     }
 }
 
@@ -154,9 +173,17 @@ mod tests {
     #[test]
     fn room_validation_rejects_bad_specs() {
         assert!(RoomSpec::new([4.0, -3.0, 2.5], Material::drywall(), vec![]).is_err());
-        let outside = PersonSpec { start: [9.0, 1.0, 1.0], velocity: [0.0; 3], rcs_m2: 0.5 };
+        let outside = PersonSpec {
+            start: [9.0, 1.0, 1.0],
+            velocity: [0.0; 3],
+            rcs_m2: 0.5,
+        };
         assert!(RoomSpec::new([4.0, 3.0, 2.5], Material::drywall(), vec![outside]).is_err());
-        let ok = PersonSpec { start: [2.0, 1.0, 1.0], velocity: [0.5, 0.0, 0.0], rcs_m2: 0.5 };
+        let ok = PersonSpec {
+            start: [2.0, 1.0, 1.0],
+            velocity: [0.5, 0.0, 0.0],
+            rcs_m2: 0.5,
+        };
         let room = RoomSpec::new([4.0, 3.0, 2.5], Material::drywall(), vec![ok]).expect("valid");
         assert_eq!(room.people.len(), 1);
         assert_eq!(room.people[0].position_at(2.0), [3.0, 1.0, 1.0]);

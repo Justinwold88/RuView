@@ -97,8 +97,17 @@ impl SceneGraph {
 
     /// Adds an edge (endpoints need not exist yet; dangling edges are
     /// simply never activated).
-    pub fn add_edge(&mut self, from: impl Into<String>, to: impl Into<String>, relation: RelationKind) {
-        self.edges.push(SceneEdge { from: from.into(), to: to.into(), relation });
+    pub fn add_edge(
+        &mut self,
+        from: impl Into<String>,
+        to: impl Into<String>,
+        relation: RelationKind,
+    ) {
+        self.edges.push(SceneEdge {
+            from: from.into(),
+            to: to.into(),
+            relation,
+        });
     }
 
     /// Node lookup.
@@ -148,7 +157,9 @@ impl SceneGraph {
                     None
                 };
                 let Some(nb) = neighbor else { continue };
-                let Some(node) = self.nodes.get(nb) else { continue };
+                let Some(node) = self.nodes.get(nb) else {
+                    continue;
+                };
                 if relevant.contains(&node.kind) && !visited.contains(nb) {
                     // Re-borrow with the graph's lifetime for the queue.
                     let (key, _) = self.nodes.get_key_value(nb).expect("just found");
@@ -168,7 +179,11 @@ impl SceneGraph {
             .filter(|e| in_set.contains(e.from.as_str()) && in_set.contains(e.to.as_str()))
             .cloned()
             .collect();
-        ActiveSubgraph { nodes: activated, edges, truncated }
+        ActiveSubgraph {
+            nodes: activated,
+            edges,
+            truncated,
+        }
     }
 }
 
@@ -187,7 +202,11 @@ mod tests {
             ("person-class-1", EntityKind::PersonClass),
             ("anomaly-7", EntityKind::Event),
         ] {
-            g.upsert_node(SceneNode { id: id.into(), kind, gaussian_refs: vec![] });
+            g.upsert_node(SceneNode {
+                id: id.into(),
+                kind,
+                gaussian_refs: vec![],
+            });
         }
         g.add_edge("kitchen", "fridge", RelationKind::Contains);
         g.add_edge("living", "sofa", RelationKind::Contains);
@@ -210,7 +229,10 @@ mod tests {
         assert!(active.nodes.contains(&"anomaly-7".to_string()));
         assert!(active.nodes.contains(&"fridge".to_string()));
         assert!(active.nodes.contains(&"kitchen".to_string()));
-        assert!(!active.nodes.iter().any(|n| n == "esp32-a"), "devices are gated out");
+        assert!(
+            !active.nodes.iter().any(|n| n == "esp32-a"),
+            "devices are gated out"
+        );
         assert!(!active.nodes.iter().any(|n| n == "person-class-1"));
         assert!(!active.truncated);
     }

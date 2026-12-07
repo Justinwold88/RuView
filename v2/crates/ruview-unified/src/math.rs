@@ -23,7 +23,8 @@ pub fn erf(x: f64) -> f64 {
     let t = 1.0 / (1.0 + 0.327_591_1 * x);
     let poly = t
         * (0.254_829_592
-            + t * (-0.284_496_736 + t * (1.421_413_741 + t * (-1.453_152_027 + t * 1.061_405_429))));
+            + t * (-0.284_496_736
+                + t * (1.421_413_741 + t * (-1.453_152_027 + t * 1.061_405_429))));
     sign * (1.0 - poly * (-x * x).exp())
 }
 
@@ -196,7 +197,9 @@ pub fn seeded_rng(seed: u64) -> ChaCha20Rng {
 /// row-major. Deterministic given the RNG state.
 pub fn xavier_init(rng: &mut ChaCha20Rng, rows: usize, cols: usize) -> Vec<f64> {
     let limit = (6.0 / (rows + cols) as f64).sqrt();
-    (0..rows * cols).map(|_| rng.gen_range(-limit..limit)).collect()
+    (0..rows * cols)
+        .map(|_| rng.gen_range(-limit..limit))
+        .collect()
 }
 
 #[cfg(test)]
@@ -257,7 +260,9 @@ mod tests {
 
     #[test]
     fn resample_identity_and_endpoints() {
-        let x: Vec<Complex64> = (0..10).map(|i| Complex64::new(i as f64, -(i as f64))).collect();
+        let x: Vec<Complex64> = (0..10)
+            .map(|i| Complex64::new(i as f64, -(i as f64)))
+            .collect();
         assert_eq!(resample_complex(&x, 10), x);
         let y = resample_complex(&x, 25);
         assert_eq!(y.len(), 25);

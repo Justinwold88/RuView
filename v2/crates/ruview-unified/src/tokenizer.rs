@@ -184,8 +184,10 @@ impl RfTokenizer {
                         f[12 + k] = dop_scale(dop[1 + k]);
                     }
                 } else {
-                    for (k, m) in
-                        crate::math::dft_magnitudes(&snap_means, 5).iter().skip(1).enumerate()
+                    for (k, m) in crate::math::dft_magnitudes(&snap_means, 5)
+                        .iter()
+                        .skip(1)
+                        .enumerate()
                     {
                         f[12 + k] = dop_scale(*m);
                     }
@@ -209,7 +211,11 @@ impl RfTokenizer {
                 f[22] = tensor.clock_quality;
                 f[23] = tensor.uncertainty;
 
-                tokens.push(RfToken { features: f, link: l, group: g });
+                tokens.push(RfToken {
+                    features: f,
+                    link: l,
+                    group: g,
+                });
             }
         }
 
@@ -224,7 +230,11 @@ impl RfTokenizer {
             *v /= 10.0 * n_links as f64;
         }
 
-        TokenizedWindow { tokens, age_s: tensor.sample_age_s, geometry }
+        TokenizedWindow {
+            tokens,
+            age_s: tensor.sample_age_s,
+            geometry,
+        }
     }
 }
 
@@ -267,8 +277,14 @@ mod tests {
             20e6,
             data,
             vec![
-                LinkGeometry { tx_pos: [0.0, 0.0, 2.0], rx_pos: [4.0, 0.0, 2.0] },
-                LinkGeometry { tx_pos: [0.0, 0.0, 2.0], rx_pos: [4.0, 0.3, 2.0] },
+                LinkGeometry {
+                    tx_pos: [0.0, 0.0, 2.0],
+                    rx_pos: [4.0, 0.0, 2.0],
+                },
+                LinkGeometry {
+                    tx_pos: [0.0, 0.0, 2.0],
+                    rx_pos: [4.0, 0.3, 2.0],
+                },
             ],
             0.05,
             0,
@@ -285,7 +301,10 @@ mod tests {
         let w = RfTokenizer::new().tokenize(&tensor_with(false));
         assert_eq!(w.tokens.len(), 2 * (CANONICAL_BINS / GROUP_BINS));
         for t in &w.tokens {
-            assert!(t.features.iter().all(|v| v.is_finite()), "non-finite feature");
+            assert!(
+                t.features.iter().all(|v| v.is_finite()),
+                "non-finite feature"
+            );
         }
         // Context passthrough.
         assert!((w.age_s - 0.05).abs() < 1e-12);
@@ -298,7 +317,10 @@ mod tests {
         let still = tok.tokenize(&tensor_with(false));
         let moving = tok.tokenize(&tensor_with(true));
         let dop = |w: &TokenizedWindow| {
-            w.tokens.iter().map(|t| t.features[12..16].iter().sum::<f64>()).sum::<f64>()
+            w.tokens
+                .iter()
+                .map(|t| t.features[12..16].iter().sum::<f64>())
+                .sum::<f64>()
         };
         let var = |w: &TokenizedWindow| w.tokens.iter().map(|t| t.features[16]).sum::<f64>();
         assert!(

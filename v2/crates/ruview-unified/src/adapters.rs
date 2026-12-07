@@ -198,12 +198,16 @@ pub fn ble_cs_range(frame: &BleCsFrame) -> Result<RangingEvidence> {
     }
     if let Some(rtt) = frame.round_trip_time_ns {
         if !rtt.is_finite() {
-            return Err(UnifiedError::InvalidInput("non-finite round-trip time".into()));
+            return Err(UnifiedError::InvalidInput(
+                "non-finite round-trip time".into(),
+            ));
         }
     }
     let df = frame.frequency_steps_hz[1] - frame.frequency_steps_hz[0];
     if !(df.is_finite() && df > 0.0) {
-        return Err(UnifiedError::InvalidInput("frequency steps must ascend uniformly".into()));
+        return Err(UnifiedError::InvalidInput(
+            "frequency steps must ascend uniformly".into(),
+        ));
     }
     // O(1) unwrap per step: shift each raw phase by the multiple of 2π
     // that lands it within ±π of its predecessor.
@@ -227,13 +231,27 @@ pub fn ble_cs_range(frame: &BleCsFrame) -> Result<RangingEvidence> {
         Some(d_rtt) => {
             let divergence = (phase_distance_m - d_rtt).abs();
             if divergence <= CS_AGREEMENT_TOLERANCE_M {
-                (true, (1.0 - divergence / CS_AGREEMENT_TOLERANCE_M).mul_add(0.5, 0.5), None)
+                (
+                    true,
+                    (1.0 - divergence / CS_AGREEMENT_TOLERANCE_M).mul_add(0.5, 0.5),
+                    None,
+                )
             } else {
-                (false, (-divergence).exp().min(0.2), Some(RangingAnomaly::Divergent))
+                (
+                    false,
+                    (-divergence).exp().min(0.2),
+                    Some(RangingAnomaly::Divergent),
+                )
             }
         }
     };
-    Ok(RangingEvidence { phase_distance_m, rtt_distance_m, agreement, confidence, anomaly })
+    Ok(RangingEvidence {
+        phase_distance_m,
+        rtt_distance_m,
+        agreement,
+        confidence,
+        anomaly,
+    })
 }
 
 /// A hardware adapter: normalizes one family of raw captures into the
@@ -279,7 +297,10 @@ pub(crate) fn normalize_grid(
         for l in 0..n_links {
             for s in 0..n_snaps {
                 let col: Vec<Complex64> = (0..n_bins).map(|b| grid[[l, b, s]]).collect();
-                for (b, v) in resample_complex(&col, CANONICAL_BINS).into_iter().enumerate() {
+                for (b, v) in resample_complex(&col, CANONICAL_BINS)
+                    .into_iter()
+                    .enumerate()
+                {
                     resampled[[l, b, s]] = v;
                 }
             }
@@ -292,7 +313,10 @@ pub(crate) fn normalize_grid(
         for l in 0..n_links {
             for b in 0..CANONICAL_BINS {
                 let row: Vec<Complex64> = (0..n_snaps_now).map(|s| grid[[l, b, s]]).collect();
-                for (s, v) in resample_complex(&row, CANONICAL_SNAPSHOTS).into_iter().enumerate() {
+                for (s, v) in resample_complex(&row, CANONICAL_SNAPSHOTS)
+                    .into_iter()
+                    .enumerate()
+                {
                     resampled[[l, b, s]] = v;
                 }
             }
@@ -303,7 +327,11 @@ pub(crate) fn normalize_grid(
     // Stage 2: per-link median amplitude normalization (gain invariance).
     let mut gain_offset_db = 0.0;
     for l in 0..n_links {
-        let amps: Vec<f64> = grid.index_axis(Axis(0), l).iter().map(|z| z.norm()).collect();
+        let amps: Vec<f64> = grid
+            .index_axis(Axis(0), l)
+            .iter()
+            .map(|z| z.norm())
+            .collect();
         let med = median(&amps);
         if med > 0.0 {
             gain_offset_db += -20.0 * med.log10();
@@ -374,7 +402,9 @@ impl WifiCsiAdapter {
     /// New adapter for the given hardware id (e.g. `"esp32s3-csi"`).
     #[must_use]
     pub fn new(hardware_id: impl Into<String>) -> Self {
-        Self { hardware_id: hardware_id.into() }
+        Self {
+            hardware_id: hardware_id.into(),
+        }
     }
 }
 
@@ -410,7 +440,13 @@ impl RfAdapter for WifiCsiAdapter {
     }
 
     fn normalize(&self, raw: &RawCapture) -> Result<RfTensor> {
-        let RawCapture::WifiCsi { frames, links, age_s, clock_quality } = raw else {
+        let RawCapture::WifiCsi {
+            frames,
+            links,
+            age_s,
+            clock_quality,
+        } = raw
+        else {
             return Err(UnifiedError::ModalityMismatch {
                 adapter: self.hardware_id.clone(),
                 got: raw.modality(),
@@ -438,12 +474,12 @@ impl RfAdapter for WifiCsiAdapter {
         }
         let meta = &frames[0].metadata;
         // SNR → uncertainty: 0 dB SNR ⇒ 1.0 (noise floor), ≥ 40 dB ⇒ 0.0.
-        let snr_db =
-            frames.iter().map(|f| f.metadata.snr_db()).sum::<f64>() / frames.len() as f64;
+        let snr_db = frames.iter().map(|f| f.metadata.snr_db()).sum::<f64>() / frames.len() as f64;
         let uncertainty = (1.0 - snr_db / 40.0).clamp(0.0, 1.0);
         let center_freq_hz = channel_center_freq_mhz(meta.frequency_band, meta.channel) * 1e6;
         let ts = &meta.timestamp;
-        let timestamp_ns = u64::try_from(ts.seconds).unwrap_or(0) * 1_000_000_000 + u64::from(ts.nanos);
+        let timestamp_ns =
+            u64::try_from(ts.seconds).unwrap_or(0) * 1_000_000_000 + u64::from(ts.nanos);
         normalize_grid(
             RfModality::WifiCsi,
             grid,
@@ -469,7 +505,9 @@ impl FmcwRadarAdapter {
     /// New adapter for the given radar front-end id (e.g. `"mr60bha2"`).
     #[must_use]
     pub fn new(hardware_id: impl Into<String>) -> Self {
-        Self { hardware_id: hardware_id.into() }
+        Self {
+            hardware_id: hardware_id.into(),
+        }
     }
 }
 
@@ -483,8 +521,14 @@ impl RfAdapter for FmcwRadarAdapter {
     }
 
     fn normalize(&self, raw: &RawCapture) -> Result<RfTensor> {
-        let RawCapture::FmcwRadarCube { cube, links, center_freq_hz, bandwidth_hz, age_s, device_id } =
-            raw
+        let RawCapture::FmcwRadarCube {
+            cube,
+            links,
+            center_freq_hz,
+            bandwidth_hz,
+            age_s,
+            device_id,
+        } = raw
         else {
             return Err(UnifiedError::ModalityMismatch {
                 adapter: self.hardware_id.clone(),
@@ -540,7 +584,9 @@ impl UwbCirAdapter {
     /// New adapter for the given UWB chip id (e.g. `"dw3000"`).
     #[must_use]
     pub fn new(hardware_id: impl Into<String>) -> Self {
-        Self { hardware_id: hardware_id.into() }
+        Self {
+            hardware_id: hardware_id.into(),
+        }
     }
 }
 
@@ -554,7 +600,14 @@ impl RfAdapter for UwbCirAdapter {
     }
 
     fn normalize(&self, raw: &RawCapture) -> Result<RfTensor> {
-        let RawCapture::UwbCir { taps, links, center_freq_hz, bandwidth_hz, age_s, device_id } = raw
+        let RawCapture::UwbCir {
+            taps,
+            links,
+            center_freq_hz,
+            bandwidth_hz,
+            age_s,
+            device_id,
+        } = raw
         else {
             return Err(UnifiedError::ModalityMismatch {
                 adapter: self.hardware_id.clone(),
@@ -586,7 +639,9 @@ impl CellularSrsAdapter {
     /// New adapter for the given gNB/xApp source id (e.g. `"oai-srs-xapp"`).
     #[must_use]
     pub fn new(hardware_id: impl Into<String>) -> Self {
-        Self { hardware_id: hardware_id.into() }
+        Self {
+            hardware_id: hardware_id.into(),
+        }
     }
 }
 
@@ -616,7 +671,9 @@ impl RfAdapter for CellularSrsAdapter {
             });
         };
         if *comb == 0 {
-            return Err(UnifiedError::InvalidInput("SRS comb factor must be >= 1".into()));
+            return Err(UnifiedError::InvalidInput(
+                "SRS comb factor must be >= 1".into(),
+            ));
         }
         let (n_links, n_res, n_sym) = comb_res.dim();
         if n_links == 0 || n_res == 0 || n_sym == 0 {
@@ -662,7 +719,9 @@ impl BleCsAdapter {
     /// New adapter for the given CS radio id (e.g. `"nrf54-cs"`).
     #[must_use]
     pub fn new(hardware_id: impl Into<String>) -> Self {
-        Self { hardware_id: hardware_id.into() }
+        Self {
+            hardware_id: hardware_id.into(),
+        }
     }
 }
 
@@ -676,7 +735,13 @@ impl RfAdapter for BleCsAdapter {
     }
 
     fn normalize(&self, raw: &RawCapture) -> Result<RfTensor> {
-        let RawCapture::BleCs { frame, links, age_s, device_id } = raw else {
+        let RawCapture::BleCs {
+            frame,
+            links,
+            age_s,
+            device_id,
+        } = raw
+        else {
             return Err(UnifiedError::ModalityMismatch {
                 adapter: self.hardware_id.clone(),
                 got: raw.modality(),
@@ -736,7 +801,8 @@ impl AdapterRegistry {
 
     /// Registers an adapter under its hardware id (replaces any previous).
     pub fn register(&mut self, adapter: Box<dyn RfAdapter>) {
-        self.adapters.insert(adapter.hardware_id().to_string(), adapter);
+        self.adapters
+            .insert(adapter.hardware_id().to_string(), adapter);
     }
 
     /// Normalizes a capture with the adapter registered for `hardware_id`.
@@ -776,11 +842,8 @@ mod tests {
     fn ramped_frames(n_frames: usize, n_streams: usize, n_sub: usize) -> Vec<CsiFrame> {
         (0..n_frames)
             .map(|s| {
-                let meta = CsiMetadata::new(
-                    DeviceId::new("esp32s3-a1"),
-                    FrequencyBand::Band2_4GHz,
-                    6,
-                );
+                let meta =
+                    CsiMetadata::new(DeviceId::new("esp32s3-a1"), FrequencyBand::Band2_4GHz, 6);
                 let data = Array2::from_shape_fn((n_streams, n_sub), |(l, b)| {
                     let gain = 3.7 * (1.0 + l as f64);
                     let phase = 0.9 + 0.11 * b as f64 + 0.01 * s as f64;
@@ -806,9 +869,17 @@ mod tests {
 
         // Gain invariance: median amplitude per link ≈ 1 after stage 2.
         for l in 0..2 {
-            let amps: Vec<f64> =
-                t.data.index_axis(Axis(0), l).iter().map(|z| z.norm()).collect();
-            assert!((median(&amps) - 1.0).abs() < 1e-9, "link {l} median {:?}", median(&amps));
+            let amps: Vec<f64> = t
+                .data
+                .index_axis(Axis(0), l)
+                .iter()
+                .map(|z| z.norm())
+                .collect();
+            assert!(
+                (median(&amps) - 1.0).abs() < 1e-9,
+                "link {l} median {:?}",
+                median(&amps)
+            );
         }
 
         // Phase sanitization: the constant-plus-ramp phase must be gone.
@@ -848,8 +919,9 @@ mod tests {
         };
         let t = adapter.normalize(&raw).expect("normalizes");
         assert_eq!(t.dims(), (1, CANONICAL_BINS, CANONICAL_SNAPSHOTS));
-        let amps: Vec<f64> =
-            (0..CANONICAL_BINS).map(|b| t.data[[0, b, 0]].norm()).collect();
+        let amps: Vec<f64> = (0..CANONICAL_BINS)
+            .map(|b| t.data[[0, b, 0]].norm())
+            .collect();
         let peak = amps
             .iter()
             .enumerate()
@@ -894,7 +966,11 @@ mod tests {
                 theta.rem_euclid(2.0 * std::f64::consts::PI)
             })
             .collect();
-        BleCsFrame { frequency_steps_hz: steps, phase_samples_rad: phases, round_trip_time_ns: rtt_ns }
+        BleCsFrame {
+            frequency_steps_hz: steps,
+            phase_samples_rad: phases,
+            round_trip_time_ns: rtt_ns,
+        }
     }
 
     #[test]
@@ -923,7 +999,10 @@ mod tests {
         assert!(ev.rtt_distance_m.unwrap() > 50.0);
         assert!(!ev.agreement);
         assert_eq!(ev.anomaly, Some(RangingAnomaly::Divergent));
-        assert!(ev.confidence < 0.25, "divergent evidence must not be trusted");
+        assert!(
+            ev.confidence < 0.25,
+            "divergent evidence must not be trusted"
+        );
     }
 
     #[test]
@@ -949,7 +1028,13 @@ mod tests {
         let registry = AdapterRegistry::with_reference_adapters();
         assert_eq!(
             registry.hardware_ids(),
-            vec!["dw3000", "esp32s3-csi", "mr60bha2", "nrf54-cs", "oai-srs-xapp"]
+            vec![
+                "dw3000",
+                "esp32s3-csi",
+                "mr60bha2",
+                "nrf54-cs",
+                "oai-srs-xapp"
+            ]
         );
 
         // Unknown hardware ⇒ error, never a default adapter.

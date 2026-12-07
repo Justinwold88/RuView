@@ -28,7 +28,11 @@ impl GaussianMap {
     /// rooms).
     #[must_use]
     pub fn new(cell_size: f64) -> Self {
-        Self { gaussians: Vec::new(), grid: HashMap::new(), cell_size: cell_size.max(1e-3) }
+        Self {
+            gaussians: Vec::new(),
+            grid: HashMap::new(),
+            cell_size: cell_size.max(1e-3),
+        }
     }
 
     /// Number of live Gaussians.
@@ -88,8 +92,7 @@ impl GaussianMap {
         for dx in -1..=1 {
             for dy in -1..=1 {
                 for dz in -1..=1 {
-                    let Some(idxs) = self.grid.get(&(cell.0 + dx, cell.1 + dy, cell.2 + dz))
-                    else {
+                    let Some(idxs) = self.grid.get(&(cell.0 + dx, cell.1 + dy, cell.2 + dz)) else {
                         continue;
                     };
                     for &i in idxs {
@@ -124,8 +127,9 @@ impl GaussianMap {
                 }
                 e.occupancy = (wa * e.occupancy + wb * g.occupancy) / wsum;
                 for k in 0..SEMANTIC_DIM {
-                    e.semantic[k] =
-                        ((f64::from(e.semantic[k]) * wa + f64::from(g.semantic[k]) * wb) / wsum) as f32;
+                    e.semantic[k] = ((f64::from(e.semantic[k]) * wa
+                        + f64::from(g.semantic[k]) * wb)
+                        / wsum) as f32;
                 }
                 for b in 0..e.reflectivity.len() {
                     for a in 0..e.reflectivity[b].len() {
@@ -317,7 +321,8 @@ impl GaussianMap {
                     };
                     for &i in idxs {
                         let q = self.gaussians[i].position;
-                        let d2 = (q[0] - p[0]).powi(2) + (q[1] - p[1]).powi(2) + (q[2] - p[2]).powi(2);
+                        let d2 =
+                            (q[0] - p[0]).powi(2) + (q[1] - p[1]).powi(2) + (q[2] - p[2]).powi(2);
                         if d2 <= r2 {
                             out.push(i);
                         }
@@ -364,8 +369,12 @@ impl GaussianMap {
     pub fn query_near_segment(&self, a: [f64; 3], b: [f64; 3], margin: f64) -> Vec<usize> {
         let lo = |axis: usize| a[axis].min(b[axis]) - margin;
         let hi = |axis: usize| a[axis].max(b[axis]) + margin;
-        let c_lo: Vec<i64> = (0..3).map(|k| (lo(k) / self.cell_size).floor() as i64).collect();
-        let c_hi: Vec<i64> = (0..3).map(|k| (hi(k) / self.cell_size).floor() as i64).collect();
+        let c_lo: Vec<i64> = (0..3)
+            .map(|k| (lo(k) / self.cell_size).floor() as i64)
+            .collect();
+        let c_hi: Vec<i64> = (0..3)
+            .map(|k| (hi(k) / self.cell_size).floor() as i64)
+            .collect();
         let cell_bound = margin + 0.87 * self.cell_size; // √3/2 ≈ 0.866
         let mut out: Vec<usize> = Vec::new();
         for cx in c_lo[0]..=c_hi[0] {
@@ -379,7 +388,9 @@ impl GaussianMap {
                     if Self::dist_point_segment(centre, a, b) > cell_bound {
                         continue;
                     }
-                    let Some(idxs) = self.grid.get(&(cx, cy, cz)) else { continue };
+                    let Some(idxs) = self.grid.get(&(cx, cy, cz)) else {
+                        continue;
+                    };
                     for &i in idxs {
                         if Self::dist_point_segment(self.gaussians[i].position, a, b) <= margin {
                             out.push(i);
@@ -430,9 +441,8 @@ impl GaussianMap {
                     .into_iter()
                     .map(|i| {
                         let q = self.gaussians[i].position;
-                        let d2 = (q[0] - p[0]).powi(2)
-                            + (q[1] - p[1]).powi(2)
-                            + (q[2] - p[2]).powi(2);
+                        let d2 =
+                            (q[0] - p[0]).powi(2) + (q[1] - p[1]).powi(2) + (q[2] - p[2]).powi(2);
                         (d2, i)
                     })
                     .collect();
@@ -447,7 +457,11 @@ impl GaussianMap {
     /// `k` most semantically similar Gaussians by cosine similarity.
     #[must_use]
     pub fn query_semantic(&self, embedding: &[f32; SEMANTIC_DIM], k: usize) -> Vec<usize> {
-        let norm_q: f64 = embedding.iter().map(|v| f64::from(*v).powi(2)).sum::<f64>().sqrt();
+        let norm_q: f64 = embedding
+            .iter()
+            .map(|v| f64::from(*v).powi(2))
+            .sum::<f64>()
+            .sqrt();
         let mut scored: Vec<(f64, usize)> = self
             .gaussians
             .iter()
@@ -459,9 +473,17 @@ impl GaussianMap {
                     .zip(embedding)
                     .map(|(a, b)| f64::from(*a) * f64::from(*b))
                     .sum();
-                let norm_g: f64 =
-                    g.semantic.iter().map(|v| f64::from(*v).powi(2)).sum::<f64>().sqrt();
-                let sim = if norm_g * norm_q > 0.0 { dot / (norm_g * norm_q) } else { -1.0 };
+                let norm_g: f64 = g
+                    .semantic
+                    .iter()
+                    .map(|v| f64::from(*v).powi(2))
+                    .sum::<f64>()
+                    .sqrt();
+                let sim = if norm_g * norm_q > 0.0 {
+                    dot / (norm_g * norm_q)
+                } else {
+                    -1.0
+                };
                 (sim, i)
             })
             .collect();
@@ -477,12 +499,25 @@ mod tests {
     use crate::gaussian::primitive::Provenance;
 
     fn prov() -> Provenance {
-        Provenance { device_id: "map-test".into(), model_version: 1, synthetic: true }
+        Provenance {
+            device_id: "map-test".into(),
+            model_version: 1,
+            synthetic: true,
+        }
     }
 
     fn g_at(p: [f64; 3], confidence: f64, ts: u64) -> RfGaussian {
-        RfGaussian::new(p, [0.3, 0.3, 0.3], [1.0, 0.0, 0.0, 0.0], 0.4, confidence, ts, 60.0, prov())
-            .expect("valid gaussian")
+        RfGaussian::new(
+            p,
+            [0.3, 0.3, 0.3],
+            [1.0, 0.0, 0.0, 0.0],
+            0.4,
+            confidence,
+            ts,
+            60.0,
+            prov(),
+        )
+        .expect("valid gaussian")
     }
 
     #[test]
@@ -508,7 +543,7 @@ mod tests {
         let mut map = GaussianMap::new(1.0);
         map.insert(g_at([0.0; 3], 0.9, 0)); // tau = 60 s
         map.insert(g_at([4.0, 0.0, 0.0], 0.9, 240_000_000_000)); // fresh
-        // 240 s later: first has decayed by e^{-4} ⇒ 0.9·0.0183 ≈ 0.016 < floor.
+                                                                 // 240 s later: first has decayed by e^{-4} ⇒ 0.9·0.0183 ≈ 0.016 < floor.
         map.decay(240_000_000_000);
         assert_eq!(map.len(), 1);
         assert!((map.gaussians()[0].position[0] - 4.0).abs() < 1e-12);
@@ -519,7 +554,10 @@ mod tests {
         replay.insert(g_at([4.0, 0.0, 0.0], 0.9, 240_000_000_000));
         replay.decay(240_000_000_000);
         assert_eq!(replay.len(), map.len());
-        assert_eq!(replay.gaussians()[0].confidence, map.gaussians()[0].confidence);
+        assert_eq!(
+            replay.gaussians()[0].confidence,
+            map.gaussians()[0].confidence
+        );
     }
 
     #[test]
@@ -537,7 +575,10 @@ mod tests {
         // by e^{-5} ≈ 0.0067 < prune floor; the wall's stretched τ_eff keeps it).
         map.decay(2_100_000_000_000);
         assert_eq!(map.len(), 1, "only the long-lived structure survives");
-        assert!((map.gaussians()[0].position[0]).abs() < 1e-9, "survivor is the wall");
+        assert!(
+            (map.gaussians()[0].position[0]).abs() < 1e-9,
+            "survivor is the wall"
+        );
     }
 
     #[test]
@@ -609,7 +650,10 @@ mod tests {
         assert_eq!(merged, 1, "merge pass collapses the mutual overlap");
         assert_eq!(map2.len(), 1);
         let g = &map2.gaussians()[0];
-        assert!((g.position[0] - 1.20).abs() < 1e-9, "confidence-weighted midpoint");
+        assert!(
+            (g.position[0] - 1.20).abs() < 1e-9,
+            "confidence-weighted midpoint"
+        );
         assert!((g.confidence - 0.75).abs() < 1e-9, "noisy-OR confidence");
 
         // Semantically incompatible pair does NOT merge.
@@ -620,7 +664,11 @@ mod tests {
         map2.insert(c);
         map2.insert(d);
         let before = map2.len();
-        assert_eq!(map2.merge_overlapping(), 0, "orthogonal semantics must not merge");
+        assert_eq!(
+            map2.merge_overlapping(),
+            0,
+            "orthogonal semantics must not merge"
+        );
         assert_eq!(map2.len(), before);
     }
 
@@ -634,9 +682,11 @@ mod tests {
             }
         }
         assert_eq!(map.len(), 100);
-        for (centre, radius) in
-            [([5.0, 5.0, 1.0], 3.0), ([0.0, 0.0, 1.0], 1.5), ([18.0, 18.0, 1.0], 5.0)]
-        {
+        for (centre, radius) in [
+            ([5.0, 5.0, 1.0], 3.0),
+            ([0.0, 0.0, 1.0], 1.5),
+            ([18.0, 18.0, 1.0], 5.0),
+        ] {
             assert_eq!(
                 map.query_radius(centre, radius),
                 map.query_radius_linear(centre, radius),

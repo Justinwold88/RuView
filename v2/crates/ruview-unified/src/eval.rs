@@ -99,8 +99,7 @@ impl SplitManifest {
             .map(|dim| {
                 let train_vals: BTreeSet<&str> =
                     train.iter().map(|&i| dim.value(&keys[i])).collect();
-                let test_vals: BTreeSet<&str> =
-                    test.iter().map(|&i| dim.value(&keys[i])).collect();
+                let test_vals: BTreeSet<&str> = test.iter().map(|&i| dim.value(&keys[i])).collect();
                 (*dim, train_vals.is_disjoint(&test_vals))
             })
             .collect();
@@ -131,7 +130,9 @@ pub fn mpjpe(pred: &[[f64; 3]], truth: &[[f64; 3]]) -> f64 {
     assert!(!pred.is_empty());
     pred.iter()
         .zip(truth)
-        .map(|(p, t)| ((p[0] - t[0]).powi(2) + (p[1] - t[1]).powi(2) + (p[2] - t[2]).powi(2)).sqrt())
+        .map(|(p, t)| {
+            ((p[0] - t[0]).powi(2) + (p[1] - t[1]).powi(2) + (p[2] - t[2]).powi(2)).sqrt()
+        })
         .sum::<f64>()
         / pred.len() as f64
 }
@@ -171,10 +172,16 @@ impl StrictSplit {
     /// the training side (and vice versa). Returns `false` on any leak.
     #[must_use]
     pub fn verify(&self, keys: &[PartitionKey]) -> bool {
-        let train_vals: BTreeSet<&str> =
-            self.train.iter().map(|&i| self.dim.value(&keys[i])).collect();
-        let test_vals: BTreeSet<&str> =
-            self.test.iter().map(|&i| self.dim.value(&keys[i])).collect();
+        let train_vals: BTreeSet<&str> = self
+            .train
+            .iter()
+            .map(|&i| self.dim.value(&keys[i]))
+            .collect();
+        let test_vals: BTreeSet<&str> = self
+            .test
+            .iter()
+            .map(|&i| self.dim.value(&keys[i]))
+            .collect();
         train_vals.is_disjoint(&test_vals)
     }
 }
@@ -200,8 +207,16 @@ pub fn expected_calibration_error(probs: &[f64], labels: &[bool], n_bins: usize)
         let mut acc_sum = 0.0;
         for (p, &y) in probs.iter().zip(labels) {
             // Confidence of the *predicted* class.
-            let (conf, pred) = if *p >= 0.5 { (*p, true) } else { (1.0 - *p, false) };
-            let in_bin = if b == n_bins - 1 { conf >= lo && conf <= hi } else { conf >= lo && conf < hi };
+            let (conf, pred) = if *p >= 0.5 {
+                (*p, true)
+            } else {
+                (1.0 - *p, false)
+            };
+            let in_bin = if b == n_bins - 1 {
+                conf >= lo && conf <= hi
+            } else {
+                conf >= lo && conf < hi
+            };
             if in_bin {
                 count += 1;
                 conf_sum += conf;
@@ -233,7 +248,11 @@ pub fn selective_metrics(probs: &[f64], labels: &[bool], tau: f64) -> SelectiveM
     let mut decided = 0usize;
     let mut wrong = 0usize;
     for (p, &y) in probs.iter().zip(labels) {
-        let (conf, pred) = if *p >= 0.5 { (*p, true) } else { (1.0 - *p, false) };
+        let (conf, pred) = if *p >= 0.5 {
+            (*p, true)
+        } else {
+            (1.0 - *p, false)
+        };
         if conf >= tau {
             decided += 1;
             if pred != y {
@@ -243,7 +262,11 @@ pub fn selective_metrics(probs: &[f64], labels: &[bool], tau: f64) -> SelectiveM
     }
     SelectiveMetrics {
         coverage: decided as f64 / probs.len().max(1) as f64,
-        selective_risk: if decided == 0 { 0.0 } else { wrong as f64 / decided as f64 },
+        selective_risk: if decided == 0 {
+            0.0
+        } else {
+            wrong as f64 / decided as f64
+        },
     }
 }
 

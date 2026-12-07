@@ -43,6 +43,7 @@ ruview-spatial-memory
 ruview-survey
 ruview-track
 ruview-twin
+ruview-unified
 ruview-witness
 wifi-densepose-aether
 wifi-densepose-bfld

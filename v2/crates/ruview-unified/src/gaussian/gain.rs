@@ -31,7 +31,11 @@ const C: f64 = 299_792_458.0;
 #[must_use]
 pub fn line_integral(g: &RfGaussian, o: [f64; 3], u: [f64; 3], len: f64) -> f64 {
     let si = g.inv_covariance();
-    let mo = [g.position[0] - o[0], g.position[1] - o[1], g.position[2] - o[2]];
+    let mo = [
+        g.position[0] - o[0],
+        g.position[1] - o[1],
+        g.position[2] - o[2],
+    ];
     let mut a = 0.0;
     let mut b = 0.0;
     let mut c = 0.0;
@@ -145,7 +149,11 @@ pub fn observe_link(
     } else if residual > 0.05 {
         // Nothing on the path can explain the attenuation: spawn a compact
         // absorber at the midpoint sized to close the residual exactly.
-        let mid = [(tx[0] + rx[0]) / 2.0, (tx[1] + rx[1]) / 2.0, (tx[2] + rx[2]) / 2.0];
+        let mid = [
+            (tx[0] + rx[0]) / 2.0,
+            (tx[1] + rx[1]) / 2.0,
+            (tx[2] + rx[2]) / 2.0,
+        ];
         let mut g = RfGaussian::new(
             mid,
             [0.3, 0.3, 0.3],
@@ -154,7 +162,11 @@ pub fn observe_link(
             0.6,
             timestamp_ns,
             300.0,
-            Provenance { device_id: "gain-inverse".into(), model_version: 1, synthetic: false },
+            Provenance {
+                device_id: "gain-inverse".into(),
+                model_version: 1,
+                synthetic: false,
+            },
         )
         .expect("spawn parameters are statically valid");
         let dvec = [rx[0] - tx[0], rx[1] - tx[1], rx[2] - tx[2]];
@@ -176,7 +188,11 @@ mod tests {
     use crate::gaussian::primitive::Provenance;
 
     fn prov() -> Provenance {
-        Provenance { device_id: "gain-test".into(), model_version: 1, synthetic: true }
+        Provenance {
+            device_id: "gain-test".into(),
+            model_version: 1,
+            synthetic: true,
+        }
     }
 
     #[test]
@@ -188,7 +204,10 @@ mod tests {
         let h = channel_gain(&map, tx, rx, f);
         let lambda = C / f;
         let expected_amp = lambda / (4.0 * std::f64::consts::PI * 5.0);
-        assert!((h.norm() - expected_amp).abs() < 1e-15, "amplitude must be exact Friis");
+        assert!(
+            (h.norm() - expected_amp).abs() < 1e-15,
+            "amplitude must be exact Friis"
+        );
         let expected_phase = -2.0 * std::f64::consts::PI * 5.0 / lambda;
         // Compare phasors (phase is only defined mod 2π).
         let diff = (h / Complex64::from_polar(expected_amp, expected_phase)) - 1.0;
@@ -242,7 +261,10 @@ mod tests {
         );
         let clean = gain_db(&GaussianMap::new(1.0), tx, rx, f);
         let with = gain_db(&map, tx, rx, f);
-        assert!((clean - with).abs() < 1e-6, "off-path matter must not attenuate LoS");
+        assert!(
+            (clean - with).abs() < 1e-6,
+            "off-path matter must not attenuate LoS"
+        );
     }
 
     #[test]

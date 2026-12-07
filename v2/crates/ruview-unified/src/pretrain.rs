@@ -48,7 +48,12 @@ impl EncoderGrads {
 
 /// Mean-squared masked-reconstruction loss for one window under a fixed mask.
 #[must_use]
-pub fn masked_loss(enc: &RfEncoder, tokens: &[RfToken], masked: &[usize], ctx: WindowContext) -> f64 {
+pub fn masked_loss(
+    enc: &RfEncoder,
+    tokens: &[RfToken],
+    masked: &[usize],
+    ctx: WindowContext,
+) -> f64 {
     let cache = enc.forward(tokens, masked, ctx);
     loss_from_cache(enc, &cache, tokens, masked)
 }
@@ -124,12 +129,16 @@ pub fn masked_loss_and_grads(
     enc.wg.accumulate_grad(&mut grads.wg, &dz, &ctx.geometry);
 
     // g = tanh(W2b·m + b2b).
-    let dg_pre: Vec<f64> = (0..h_dim).map(|k| dg[k] * (1.0 - cache.g[k] * cache.g[k])).collect();
+    let dg_pre: Vec<f64> = (0..h_dim)
+        .map(|k| dg[k] * (1.0 - cache.g[k] * cache.g[k]))
+        .collect();
     enc.w2b.accumulate_grad(&mut grads.w2b, &dg_pre, &cache.m);
     let dm = enc.w2b.backward_input(&dg_pre);
 
     // m = tanh(W2·c + b2).
-    let dm_pre: Vec<f64> = (0..h_dim).map(|k| dm[k] * (1.0 - cache.m[k] * cache.m[k])).collect();
+    let dm_pre: Vec<f64> = (0..h_dim)
+        .map(|k| dm[k] * (1.0 - cache.m[k] * cache.m[k]))
+        .collect();
     enc.w2.accumulate_grad(&mut grads.w2, &dm_pre, &cache.c);
     let dc = enc.w2.backward_input(&dm_pre);
 
@@ -137,9 +146,11 @@ pub fn masked_loss_and_grads(
     let inv_n = 1.0 / cache.unmasked.len() as f64;
     for (slot, &i) in cache.unmasked.iter().enumerate() {
         let hi = &cache.h[slot];
-        let dh_pre: Vec<f64> =
-            (0..h_dim).map(|k| dc[k] * inv_n * (1.0 - hi[k] * hi[k])).collect();
-        enc.w1.accumulate_grad(&mut grads.w1, &dh_pre, &tokens[i].features);
+        let dh_pre: Vec<f64> = (0..h_dim)
+            .map(|k| dc[k] * inv_n * (1.0 - hi[k] * hi[k]))
+            .collect();
+        enc.w1
+            .accumulate_grad(&mut grads.w1, &dh_pre, &tokens[i].features);
     }
 
     (loss, grads)
@@ -177,7 +188,12 @@ pub struct PretrainConfig {
 
 impl Default for PretrainConfig {
     fn default() -> Self {
-        Self { mask_fraction: 0.25, lr: 0.05, epochs: 30, seed: 0x5EED }
+        Self {
+            mask_fraction: 0.25,
+            lr: 0.05,
+            epochs: 30,
+            seed: 0x5EED,
+        }
     }
 }
 
@@ -231,7 +247,11 @@ pub fn pretrain(
             total += masked_loss(e, &w.tokens, m, WindowContext::from(w));
             n += 1;
         }
-        if n == 0 { 0.0 } else { total / n as f64 }
+        if n == 0 {
+            0.0
+        } else {
+            total / n as f64
+        }
     };
 
     let initial_loss = eval(enc);
@@ -244,20 +264,27 @@ pub fn pretrain(
                 continue;
             }
             let mask = sample_mask(&mut rng, w.tokens.len(), cfg.mask_fraction);
-            let (_, grads) =
-                masked_loss_and_grads(enc, &w.tokens, &mask, WindowContext::from(w));
+            let (_, grads) = masked_loss_and_grads(enc, &w.tokens, &mask, WindowContext::from(w));
             apply_grads(enc, &grads, cfg.lr);
         }
     }
     let final_loss = eval(enc);
-    PretrainReport { initial_loss, final_loss, epochs: cfg.epochs }
+    PretrainReport {
+        initial_loss,
+        final_loss,
+        epochs: cfg.epochs,
+    }
 }
 
 /// Deterministic pseudo-random corpus where tokens within a window share a
 /// latent factor — masked tokens are predictable from context, so a correct
 /// learner must beat the constant predictor. Used by tests and benches.
 #[must_use]
-pub fn correlated_toy_windows(n_windows: usize, tokens_per_window: usize, seed: u64) -> Vec<TokenizedWindow> {
+pub fn correlated_toy_windows(
+    n_windows: usize,
+    tokens_per_window: usize,
+    seed: u64,
+) -> Vec<TokenizedWindow> {
     use crate::tokenizer::{RfToken, D_IN};
     let mut rng = seeded_rng(seed);
     (0..n_windows)
@@ -272,7 +299,11 @@ pub fn correlated_toy_windows(n_windows: usize, tokens_per_window: usize, seed: 
                         *v = 0.6 * (latent * (1.0 + d as f64 / 8.0) + k as f64 * 0.3).sin()
                             + rng.gen_range(-0.05..0.05);
                     }
-                    RfToken { features: f, link: 0, group: k }
+                    RfToken {
+                        features: f,
+                        link: 0,
+                        group: k,
+                    }
                 })
                 .collect();
             TokenizedWindow {
@@ -293,11 +324,18 @@ mod tests {
     /// crate's proof that the backward pass matches the forward pass.
     #[test]
     fn gradients_match_finite_differences() {
-        let cfg = EncoderConfig { d_in: 24, d_pos: 6, d_model: 7 };
+        let cfg = EncoderConfig {
+            d_in: 24,
+            d_pos: 6,
+            d_model: 7,
+        };
         let mut enc = RfEncoder::new(cfg, 11);
         let windows = correlated_toy_windows(1, 5, 21);
         let tokens = &windows[0].tokens;
-        let ctx = WindowContext { age_s: 0.3, geometry: [0.1, -0.2, 0.3, 0.0, 0.2, -0.1] };
+        let ctx = WindowContext {
+            age_s: 0.3,
+            geometry: [0.1, -0.2, 0.3, 0.0, 0.2, -0.1],
+        };
         let masked = vec![1, 3];
 
         let (_, grads) = masked_loss_and_grads(&enc, tokens, &masked, ctx);
@@ -380,18 +418,33 @@ mod tests {
                 checked += 1;
             }
         }
-        assert!(checked > 150, "gradient check must cover a real sample, got {checked}");
+        assert!(
+            checked > 150,
+            "gradient check must cover a real sample, got {checked}"
+        );
         println!("gradient check: {checked} params, max relative error {max_rel:.3e}");
     }
 
     #[test]
     fn pretraining_reduces_masked_loss_and_beats_mean_baseline() {
         let windows = correlated_toy_windows(40, 8, 99);
-        let mut enc = RfEncoder::new(EncoderConfig { d_in: 24, d_pos: 8, d_model: 32 }, 7);
+        let mut enc = RfEncoder::new(
+            EncoderConfig {
+                d_in: 24,
+                d_pos: 8,
+                d_model: 32,
+            },
+            7,
+        );
         let report = pretrain(
             &mut enc,
             &windows,
-            &PretrainConfig { mask_fraction: 0.25, lr: 0.05, epochs: 40, seed: 123 },
+            &PretrainConfig {
+                mask_fraction: 0.25,
+                lr: 0.05,
+                epochs: 40,
+                seed: 123,
+            },
         );
         assert!(
             report.final_loss < 0.5 * report.initial_loss,
@@ -436,9 +489,28 @@ mod tests {
     #[test]
     fn training_is_deterministic() {
         let windows = correlated_toy_windows(10, 6, 5);
-        let cfg = PretrainConfig { mask_fraction: 0.3, lr: 0.05, epochs: 5, seed: 77 };
-        let mut a = RfEncoder::new(EncoderConfig { d_in: 24, d_pos: 8, d_model: 16 }, 2);
-        let mut b = RfEncoder::new(EncoderConfig { d_in: 24, d_pos: 8, d_model: 16 }, 2);
+        let cfg = PretrainConfig {
+            mask_fraction: 0.3,
+            lr: 0.05,
+            epochs: 5,
+            seed: 77,
+        };
+        let mut a = RfEncoder::new(
+            EncoderConfig {
+                d_in: 24,
+                d_pos: 8,
+                d_model: 16,
+            },
+            2,
+        );
+        let mut b = RfEncoder::new(
+            EncoderConfig {
+                d_in: 24,
+                d_pos: 8,
+                d_model: 16,
+            },
+            2,
+        );
         let ra = pretrain(&mut a, &windows, &cfg);
         let rb = pretrain(&mut b, &windows, &cfg);
         assert_eq!(a.w1.w, b.w1.w);

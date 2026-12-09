@@ -543,7 +543,8 @@ mod tests {
         let mut map = GaussianMap::new(1.0);
         map.insert(g_at([0.0; 3], 0.9, 0)); // tau = 60 s
         map.insert(g_at([4.0, 0.0, 0.0], 0.9, 240_000_000_000)); // fresh
-                                                                 // 240 s later: first has decayed by e^{-4} ⇒ 0.9·0.0183 ≈ 0.016 < floor.
+
+        // 240 s later: first has decayed by e^{-4} ⇒ 0.9·0.0183 ≈ 0.016 < floor.
         map.decay(240_000_000_000);
         assert_eq!(map.len(), 1);
         assert!((map.gaussians()[0].position[0] - 4.0).abs() < 1e-12);

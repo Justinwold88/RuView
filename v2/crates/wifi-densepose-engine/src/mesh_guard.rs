@@ -301,7 +301,8 @@ mod tests {
         // Node 3 joins.
         let joined = g.update(&[0, 1, 2, 3], |_, _| 0.8).unwrap();
         assert_eq!(joined.updates_applied, 6); // rebuild over 4 nodes
-                                               // Node 0 drops.
+
+        // Node 0 drops.
         let dropped = g.update(&[1, 2, 3], |_, _| 0.8).unwrap();
         assert_eq!(dropped.updates_applied, 3);
         assert!(!dropped.at_risk);

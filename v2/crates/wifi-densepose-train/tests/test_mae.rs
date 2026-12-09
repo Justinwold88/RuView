@@ -71,7 +71,8 @@ fn zero_patch_dims_rejected() {
 #[test]
 fn non_divisible_window_errors_with_crop_hint() {
     let cfg = MaePretrainConfig::default(); // (30, 3)
-                                            // Default TrainingConfig window 100 × 56 is NOT divisible by (30, 3).
+
+    // Default TrainingConfig window 100 × 56 is NOT divisible by (30, 3).
     let err = cfg.validate_for_window(100, 56).unwrap_err();
     match err {
         MaeError::NotDivisible {

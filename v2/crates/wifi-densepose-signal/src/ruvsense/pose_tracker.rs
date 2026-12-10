@@ -1370,7 +1370,8 @@ mod tests {
         kps[2] = [0.02, 1.02, 0.0]; // right eye
         kps[3] = [-0.04, 1.0, 0.0]; // left ear
         kps[4] = [0.04, 1.0, 0.0]; // right ear
-                                   // Torso
+
+        // Torso
         kps[5] = [-0.09, 0.85, 0.0]; // L shoulder
         kps[6] = [0.09, 0.85, 0.0]; // R shoulder
         kps[7] = [-0.09, 0.70, 0.0]; // L elbow  (dist ~0.15 from shoulder)

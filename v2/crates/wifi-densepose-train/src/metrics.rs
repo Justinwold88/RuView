@@ -1588,7 +1588,8 @@ mod tests {
         }
         gt[[CANON_LEFT_HIP, 0]] = 0.45;
         gt[[CANON_RIGHT_HIP, 0]] = 0.55; // torso ≈ 0.1
-                                         // Prediction off by 0.3 (3× the torso) — should be a poor OKS.
+
+        // Prediction off by 0.3 (3× the torso) — should be a poor OKS.
         let mut pred = gt.clone();
         for j in 0..17 {
             pred[[j, 0]] += 0.3;

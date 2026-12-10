@@ -80,7 +80,8 @@ fn changing_pending_target_resets_the_debounce_clock() {
     let mut g = CoherenceGate::new();
     g.evaluate(0.6, 0); // pending PredictOnly at t=0
     g.evaluate(0.95, 1_000_000_000); // pending Recalibrate at t=1s (clock reset)
-                                     // At t=1s + DEBOUNCE_NS - 1, still not promoted (Recalibrate pending since 1s)
+
+    // At t=1s + DEBOUNCE_NS - 1, still not promoted (Recalibrate pending since 1s)
     let out = g.evaluate(0.95, 1_000_000_000 + DEBOUNCE_NS - 1);
     assert_eq!(out, GateAction::Accept);
     // At t=1s + DEBOUNCE_NS, promoted to Recalibrate
@@ -110,7 +111,8 @@ fn downward_transitions_also_require_hysteresis() {
 fn spike_to_one_then_back_to_zero_never_promotes_to_recalibrate() {
     let mut g = CoherenceGate::new();
     g.evaluate(1.0, 0); // pending Recalibrate at t=0
-                        // 1 second later score is back to 0 — cancel pending.
+
+    // 1 second later score is back to 0 — cancel pending.
     let out = g.evaluate(0.0, 1_000_000_000);
     assert_eq!(out, GateAction::Accept);
     assert_eq!(g.pending(), None);

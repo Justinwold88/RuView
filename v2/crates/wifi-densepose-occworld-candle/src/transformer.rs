@@ -379,7 +379,8 @@ impl OccWorldTransformer {
             .temporal_embed
             .forward(f, device)
             .map_err(OccWorldError::Candle)?; // (F, C)
-                                              // Expand to (B*F, 1, C) for broadcast addition
+
+        // Expand to (B*F, 1, C) for broadcast addition
         let temp_pos = temp_pos
             .reshape((f, 1, c))
             .map_err(OccWorldError::Candle)?

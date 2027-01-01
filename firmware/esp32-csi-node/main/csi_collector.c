@@ -775,11 +775,12 @@ void csi_collector_init(void)
     ESP_ERROR_CHECK(esp_wifi_set_csi_rx_cb(wifi_csi_callback, NULL));
     ESP_ERROR_CHECK(esp_wifi_set_csi(true));
 
-    if (g_nvs_config.filter_mac_set) {
+    /* Report the copies the callback filters with, not g_nvs_config, which WiFi
+     * init can corrupt (see the canary above). */
+    if (s_filter_mac_set) {
         ESP_LOGI(TAG, "MAC filter active: %02x:%02x:%02x:%02x:%02x:%02x",
-                 g_nvs_config.filter_mac[0], g_nvs_config.filter_mac[1],
-                 g_nvs_config.filter_mac[2], g_nvs_config.filter_mac[3],
-                 g_nvs_config.filter_mac[4], g_nvs_config.filter_mac[5]);
+                 s_filter_mac[0], s_filter_mac[1], s_filter_mac[2],
+                 s_filter_mac[3], s_filter_mac[4], s_filter_mac[5]);
         if (s_filter_joined_ap) {
             ESP_LOGW(TAG, "filter_joined_ap ignored: a fixed filter_mac is set");
         }

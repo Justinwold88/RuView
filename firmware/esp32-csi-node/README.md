@@ -684,6 +684,28 @@ does not reboot a node when the change is LED-only.
 Defaults preserve existing behaviour: a node never told otherwise keeps
 flickering at full brightness exactly as before.
 
+#### Mesh networks
+
+On a mesh network several access points share one name. The node scans every
+channel, tries the strongest access point first, and tries it three more times
+before it moves on to the next. The boot log names the one it joined. If it
+later joins a different one, the log says so: the sensing path has changed, and
+that room needs calibrating again.
+
+By default the node uses CSI from every transmitter it hears. To use only the
+access point it is joined to, whichever one that is:
+
+```bash
+python config_push.py --node <node-ip> --set filter_joined_ap=1
+```
+
+The node restarts to apply it. Prefer this to `provision.py --filter-mac` on a
+mesh: a fixed address starves the node when it joins another access point
+(MEASURED on one ESP32-S3: 47 CSI frames/s fell to 9). If both are set,
+`filter_mac` wins. Leave it off when nodes are meant to sense each other's
+transmissions. `provision.py` rewrites all settings, so set it again after
+provisioning.
+
 #### Endpoint
 
 | Method | Path | Notes |

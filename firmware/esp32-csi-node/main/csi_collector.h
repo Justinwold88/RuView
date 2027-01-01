@@ -45,6 +45,17 @@ void csi_collector_init(void);
 void csi_collector_set_node_id(uint8_t node_id);
 
 /**
+ * Tell the collector which access point this node has just joined.
+ *
+ * With the `filter_joined_ap` setting on, only CSI from this access point is
+ * used. Unlike a fixed `filter_mac`, this keeps working on a mesh network
+ * when the node joins another unit. Call it on every WIFI_EVENT_STA_CONNECTED.
+ *
+ * @param bssid The access point's BSSID (6 bytes).
+ */
+void csi_collector_set_joined_ap(const uint8_t *bssid);
+
+/**
  * Get the runtime node_id (early capture if available, otherwise init-time).
  *
  * Other modules (edge_processing, wasm_runtime, display_ui) should prefer

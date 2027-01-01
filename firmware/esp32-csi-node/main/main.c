@@ -15,6 +15,7 @@
 #include "esp_wifi.h"
 #include "esp_event.h"
 #include "esp_log.h"
+#include "esp_mac.h"               /* MACSTR / MAC2STR */
 #include "nvs_flash.h"
 #include "esp_app_desc.h"
 #include "sdkconfig.h"
@@ -92,6 +93,46 @@ static int s_retry_num = 0;
 
 static esp_timer_handle_t s_reconnect_timer;
 
+/* Choosing an access point on a mesh network (several APs, one SSID).
+ *
+ * MEASURED 2027-01-01, two ESP32-S3 nodes on a home mesh: in 3 of 4 starts
+ * the first authentication timed out after 1 s, and each of those three ended
+ * on an AP that was not the strongest (-42, -39 and -77 dBm; the fourth start
+ * joined one at -7 dBm). So: scan every channel, try the strongest AP first,
+ * and try it again before moving on. ESP-IDF honours failure_retry_cnt only
+ * with WIFI_ALL_CHANNEL_SCAN. */
+#define WIFI_AP_RETRIES          3
+#define WIFI_WEAK_RSSI_DBM     (-75)
+
+static uint8_t s_ap_bssid[6];
+static bool    s_ap_known = false;
+
+/* The sensing path is this node <-> the AP it joined. Joining another AP
+ * changes that path, so say so: an earlier calibration no longer applies. */
+static void wifi_note_joined_ap(const wifi_event_sta_connected_t *conn)
+{
+    if (s_ap_known && memcmp(s_ap_bssid, conn->bssid, sizeof(s_ap_bssid)) != 0) {
+        ESP_LOGW(TAG, "Joined a DIFFERENT access point, " MACSTR " -> " MACSTR
+                      ": the sensing path changed, calibrate this room again",
+                 MAC2STR(s_ap_bssid), MAC2STR(conn->bssid));
+    } else {
+        ESP_LOGI(TAG, "Joined access point " MACSTR " on channel %u",
+                 MAC2STR(conn->bssid), (unsigned)conn->channel);
+    }
+    memcpy(s_ap_bssid, conn->bssid, sizeof(s_ap_bssid));
+    s_ap_known = true;
+    csi_collector_set_joined_ap(s_ap_bssid);
+}
+
+static void wifi_warn_if_weak(void)
+{
+    wifi_ap_record_t ap;
+    if (esp_wifi_sta_get_ap_info(&ap) == ESP_OK && ap.rssi <= WIFI_WEAK_RSSI_DBM) {
+        ESP_LOGW(TAG, "Weak WiFi link: rssi=%d dBm. Move this node or an access "
+                      "point closer, or restart the node to choose again", ap.rssi);
+    }
+}
+
 /* 500 ms doubling to a 30 s ceiling. Backoff matters because the failure this
  * guards against is an AP that is down or rebooting: hammering
  * esp_wifi_connect() at full rate for the minutes an AP takes to come back
@@ -123,6 +164,8 @@ static void event_handler(void *arg, esp_event_base_t event_base,
         ESP_ERROR_CHECK(esp_wifi_set_band_mode(WIFI_BAND_MODE_2G_ONLY));
 #endif
         esp_wifi_connect();
+    } else if (event_base == WIFI_EVENT && event_id == WIFI_EVENT_STA_CONNECTED) {
+        wifi_note_joined_ap((const wifi_event_sta_connected_t *)event_data);
     } else if (event_base == WIFI_EVENT && event_id == WIFI_EVENT_STA_DISCONNECTED) {
         wifi_event_sta_disconnected_t *disc = (wifi_event_sta_disconnected_t *)event_data;
         ESP_LOGW(TAG, "WiFi disconnected, reason=%d rssi=%d", disc->reason, disc->rssi);
@@ -150,6 +193,7 @@ static void event_handler(void *arg, esp_event_base_t event_base,
         ip_event_got_ip_t *event = (ip_event_got_ip_t *)event_data;
         ESP_LOGI(TAG, "Got IP: " IPSTR, IP2STR(&event->ip_info.ip));
         s_retry_num = 0;
+        wifi_warn_if_weak();
         ota_health_note_got_ip();
         xEventGroupSetBits(s_wifi_event_group, WIFI_CONNECTED_BIT);
         /* Proof that a pending config trial produced a usable network. */
@@ -216,6 +260,9 @@ static void wifi_init_sta(void)
              * compatibility mode aren't rejected with
              * WIFI_REASON_NO_AP_FOUND_IN_AUTHMODE_THRESHOLD (#1050). */
             .threshold.authmode = WIFI_AUTH_WPA_PSK,
+            .scan_method        = WIFI_ALL_CHANNEL_SCAN,
+            .sort_method        = WIFI_CONNECT_AP_BY_SIGNAL,
+            .failure_retry_cnt  = WIFI_AP_RETRIES,
         },
     };
 

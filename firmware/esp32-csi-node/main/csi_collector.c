@@ -19,6 +19,7 @@
 #include "c6_sync_espnow.h" /* ADR-110 §A0.11: mesh-aligned epoch for sync packet */
 #include "csi_he_gate.h"     /* ADR-423 D1: HE-LTF validity gate */
 
+#include <stdatomic.h>
 #include <string.h>
 #include "esp_log.h"
 #include "esp_wifi.h"
@@ -45,6 +46,38 @@ static bool s_node_id_early_set = false;
  * LoadProhibited panics (observed: Core 0 panic after ~2400 callbacks). */
 static uint8_t s_filter_mac[6] = {0};
 static bool    s_filter_mac_set = false;
+
+/* Follow-the-AP filter (`filter_joined_ap`): use only CSI sent by the access
+ * point this node is joined to, whichever one that is. filter_mac cannot do
+ * this on a mesh network: MEASURED 2027-01-01, a node locked to one AP that
+ * then joined another fell from 47 to 9 CSI frames/s.
+ *
+ * The event task writes the BSSID while the WiFi task reads it, so each join
+ * fills the slot that is not in use and then publishes it. */
+static bool           s_filter_joined_ap = false;
+static uint8_t        s_joined_ap[2][6];
+static _Atomic int8_t s_joined_ap_slot = -1;      /* -1: nothing joined yet */
+
+void csi_collector_set_joined_ap(const uint8_t *bssid)
+{
+    int8_t next = (atomic_load_explicit(&s_joined_ap_slot, memory_order_relaxed) == 0) ? 1 : 0;
+    memcpy(s_joined_ap[next], bssid, 6);
+    atomic_store_explicit(&s_joined_ap_slot, next, memory_order_release);
+}
+
+/* True when a frame from `mac` should be used. A fixed filter_mac wins over
+ * the follow-the-AP filter. Until an AP is known, nothing is dropped. */
+static bool csi_source_allowed(const uint8_t *mac)
+{
+    if (s_filter_mac_set) {
+        return memcmp(mac, s_filter_mac, 6) == 0;
+    }
+    if (s_filter_joined_ap) {
+        int8_t slot = atomic_load_explicit(&s_joined_ap_slot, memory_order_acquire);
+        return slot < 0 || memcmp(mac, s_joined_ap[slot], 6) == 0;
+    }
+    return true;
+}
 
 /* ADR-057: Build-time guard — fail early if CSI is not enabled in sdkconfig.
  * Without this, the firmware compiles but crashes at runtime with:
@@ -313,10 +346,8 @@ static void wifi_csi_callback(void *ctx, wifi_csi_info_t *info)
      *
      * Uses defensively-copied s_filter_mac instead of g_nvs_config (which can
      * be corrupted by wifi_init_sta — same root cause as the node_id clobber). */
-    if (s_filter_mac_set) {
-        if (memcmp(info->mac, s_filter_mac, 6) != 0) {
-            return;  /* Source MAC doesn't match filter — skip frame. */
-        }
+    if (!csi_source_allowed(info->mac)) {
+        return;  /* Not from a transmitter this node listens to — skip frame. */
     }
 
     /* ADR-423 D1: decide on HE estimate validity BEFORE the rate gate, so an
@@ -607,6 +638,7 @@ void csi_collector_set_node_id(uint8_t node_id)
                  s_filter_mac[0], s_filter_mac[1], s_filter_mac[2],
                  s_filter_mac[3], s_filter_mac[4], s_filter_mac[5]);
     }
+    s_filter_joined_ap = (g_nvs_config.filter_joined_ap == 1);
 }
 
 void csi_collector_init(void)
@@ -643,6 +675,7 @@ void csi_collector_init(void)
         if (s_filter_mac_set) {
             memcpy(s_filter_mac, g_nvs_config.filter_mac, 6);
         }
+        s_filter_joined_ap = (g_nvs_config.filter_joined_ap == 1);
     }
 
     /* ADR-060: Determine the CSI channel.
@@ -747,6 +780,12 @@ void csi_collector_init(void)
                  g_nvs_config.filter_mac[0], g_nvs_config.filter_mac[1],
                  g_nvs_config.filter_mac[2], g_nvs_config.filter_mac[3],
                  g_nvs_config.filter_mac[4], g_nvs_config.filter_mac[5]);
+        if (s_filter_joined_ap) {
+            ESP_LOGW(TAG, "filter_joined_ap ignored: a fixed filter_mac is set");
+        }
+    } else if (s_filter_joined_ap) {
+        ESP_LOGI(TAG, "Joined-AP filter active: only CSI from the access point "
+                      "this node is joined to is used");
     }
 
     ESP_LOGI(TAG, "CSI collection initialized (node_id=%u, channel=%u)",

@@ -28,6 +28,7 @@ const cfg_key_t CONFIG_KEYS[] = {
     { "tdm_slot_index",     "tdm_slot",     T_U8,    0,    63,     0,   0,   false },
     { "tdm_node_count",     "tdm_nodes",    T_U8,    1,    64,     0,   0,   false },
     { "beacon_period_ms",   "beacon_ms",    T_U16,   0, 10000,     0,   0,   false },
+    { "filter_joined_ap",   "filter_ap",    T_U8,    0,     1,     0,   0,   false },
     { "edge_tier",          "edge_tier",    T_U8,    0,     2,     0,   0,   false },
     { "presence_thresh",    "pres_thresh",  T_U16,   0, 65535,     0, 1000,  false },
     { "fall_thresh",        "fall_thresh",  T_U16,   0, 65535,     0, 1000,  false },

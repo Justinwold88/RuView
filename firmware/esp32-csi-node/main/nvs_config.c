@@ -104,6 +104,7 @@ void nvs_config_load(nvs_config_t *cfg)
     cfg->csi_channel = 0;  /* 0 = auto-detect from connected AP. */
     cfg->filter_mac_set = 0;
     memset(cfg->filter_mac, 0, 6);
+    cfg->filter_joined_ap = 0;  /* 0 = use every transmitter heard (unchanged default). */
 
     /* Try to override from NVS */
     nvs_handle_t handle;
@@ -307,6 +308,13 @@ void nvs_config_load(nvs_config_t *cfg)
         ESP_LOGI(TAG, "NVS override: filter_mac=%02x:%02x:%02x:%02x:%02x:%02x",
                  cfg->filter_mac[0], cfg->filter_mac[1], cfg->filter_mac[2],
                  cfg->filter_mac[3], cfg->filter_mac[4], cfg->filter_mac[5]);
+    }
+
+    /* Follow-the-AP filter, for mesh networks. */
+    uint8_t filter_ap_val = 0;
+    if (nvs_get_u8(handle, "filter_ap", &filter_ap_val) == ESP_OK && filter_ap_val <= 1) {
+        cfg->filter_joined_ap = filter_ap_val;
+        ESP_LOGI(TAG, "NVS override: filter_joined_ap=%u", (unsigned)filter_ap_val);
     }
 
     /* ADR-066: Swarm bridge */

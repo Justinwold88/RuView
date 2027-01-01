@@ -259,6 +259,20 @@ static void test_field_classification(void)
     CHECK(!config_find_key("vital_window")->assoc,
           "vital_window must not require a trial");
     CHECK(!config_find_key("led_mode")->assoc, "led_mode must not require a trial");
+    CHECK(!config_find_key("filter_joined_ap")->assoc,
+          "filter_joined_ap must not require a trial");
+    CHECK(!config_is_live("filter_joined_ap"), "filter_joined_ap is read at boot only");
+}
+
+/** filter_joined_ap is an on/off switch stored under a key NVS can hold. */
+static void test_filter_joined_ap(void)
+{
+    uint32_t v = 9;
+    CHECK(accept_num("filter_joined_ap", 0, &v) && v == 0, "0 must store 0");
+    CHECK(accept_num("filter_joined_ap", 1, &v) && v == 1, "1 must store 1");
+    reject_num("filter_joined_ap", 2);
+    CHECK(strlen(config_find_key("filter_joined_ap")->nvs) <= 15,
+          "NVS keys are limited to 15 characters");
 }
 
 int main(void)
@@ -271,6 +285,7 @@ int main(void)
     test_scaled_fields();
     test_write_gating();
     test_field_classification();
+    test_filter_joined_ap();
 
     if (failures) {
         printf("config rules: %d check(s) FAILED\n", failures);

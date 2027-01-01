@@ -212,6 +212,17 @@ test_self_ping: test_self_ping.c $(MAIN_DIR)/csi_collector.c $(STUBS_SRC)
 run_self_ping: test_self_ping
 	./test_self_ping
 
+# --- Which transmitters the CSI callback uses (filter_mac, filter_joined_ap) ---
+test_ap_filter: test_ap_filter.c $(MAIN_DIR)/csi_collector.c $(STUBS_SRC)
+	cc -std=c11 -Wall -Wextra -Istubs -I$(MAIN_DIR) -ffunction-sections \
+		test_ap_filter.c $(STUBS_SRC) $(DEAD_STRIP_LDFLAGS) -o $@ -lm
+
+.PHONY: run_ap_filter
+run_ap_filter: test_ap_filter
+	./test_ap_filter
+
+host_tests: run_ap_filter
+
 test_mmwave_pins: test_mmwave_pins.c $(MAIN_DIR)/mmwave_pins.h
 	cc -std=c11 -Wall -Wextra -Werror -I$(MAIN_DIR) $< -o $@
 
